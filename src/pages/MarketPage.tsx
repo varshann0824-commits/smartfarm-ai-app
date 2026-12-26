@@ -2,7 +2,7 @@ import { useState, useEffect, useCallback } from 'react';
 import { PageWrapper } from '@/components/PageWrapper';
 import { DataBadge, SourceInfo, LoadingSpinner, ErrorState, DemoBanner } from '@/components/DataBadges';
 import { useApp } from '@/context/AppContext';
-import { fetchMarketPrices, getDemoMarketPrices, CROP_OPTIONS, COMMON_STATES, matchesCropFilter, resolveCropValue, formatMarketDate, type MarketResult } from '@/services/marketService';
+import { fetchMarketPrices, getDemoMarketPrices, CROP_OPTIONS, COMMON_STATES, matchesCropFilter, resolveCropValue, formatMarketDate, rankMarketPricesByLocation, type MarketResult } from '@/services/marketService';
 import { generateForecast, type ForecastResult } from '@/services/marketForecastService';
 import { OFFICIAL_SOURCES } from '@/services/sourceMetadata';
 import { getCropImage } from '@/services/cropImageService';
@@ -30,7 +30,7 @@ function safeMarketMessage(message?: string | null): string {
 }
 
 export function MarketPage() {
-  const { t, demoMode } = useApp();
+  const { t, demoMode, location } = useApp();
   const [result, setResult] = useState<MarketResult | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -41,11 +41,16 @@ export function MarketPage() {
   // The mandi name is committed to `filters` by the Apply Filters button, so a
   // refetch happens once instead of on every keystroke.
   const [marketInput, setMarketInput] = useState('');
+  const [showAllRecords, setShowAllRecords] = useState(false);
+  const [needsMarketLocation, setNeedsMarketLocation] = useState(false);
+  const farmLocation = location.source === 'fallback' ? null : location;
 
   const loadData = useCallback(async () => {
     setLoading(true);
     setError(null);
     setForecastResult(null);
+    setNeedsMarketLocation(false);
+    setShowAllRecords(false);
     if (demoMode) {
       const demo = getDemoMarketPrices();
       setResult(demo);
@@ -53,18 +58,51 @@ export function MarketPage() {
       setLoading(false);
       return;
     }
+    const effectiveState = filters.state || farmLocation?.state || '';
+    if (!effectiveState && !farmLocation?.district) {
+      setResult(null);
+      setNeedsMarketLocation(true);
+      setLoading(false);
+      return;
+    }
     try {
-      const r = await fetchMarketPrices(filters.state, filters.crop, filters.market);
-      setResult(r);
-      if (r.prices.length > 0) {
-        setForecastResult(generateForecast(r.prices));
+      const district = filters.state
+        ? undefined
+        : farmLocation?.district || undefined;
+      const r = await fetchMarketPrices(
+        effectiveState || undefined,
+        filters.crop,
+        filters.market,
+        { district },
+      );
+      const rankedResult = {
+        ...r,
+        prices: rankMarketPricesByLocation(r.prices, {
+          state: effectiveState,
+          district,
+          latitude: farmLocation?.latitude,
+          longitude: farmLocation?.longitude,
+        }),
+      };
+      setResult(rankedResult);
+      if (rankedResult.prices.length > 0) {
+        setForecastResult(generateForecast(rankedResult.prices));
       }
     } catch {
       setError('Live market data is temporarily unavailable.');
     } finally {
       setLoading(false);
     }
-  }, [demoMode, filters.state, filters.crop, filters.market]);
+  }, [
+    demoMode,
+    filters.state,
+    filters.crop,
+    filters.market,
+    farmLocation?.state,
+    farmLocation?.district,
+    farmLocation?.latitude,
+    farmLocation?.longitude,
+  ]);
 
   useEffect(() => {
     loadData();
@@ -101,6 +139,7 @@ export function MarketPage() {
   // Trend calculation from filtered prices
   const trendPrices = filteredPrices.length > 0 ? filteredPrices : (result?.prices || []);
   const trendData = generateTrendData(trendPrices, trendPeriod);
+  const visiblePrices = showAllRecords ? filteredPrices : filteredPrices.slice(0, 5);
 
   return (
     <PageWrapper title={`\u{1F4C8} ${t('marketPrice')}`}>
@@ -131,6 +170,14 @@ export function MarketPage() {
             </button>
           )}
         </div>
+
+        {needsMarketLocation && (
+          <div className="card-premium mb-4" role="status">
+            <p className="font-semibold text-stone-800">Choose a state or district to see local market prices.</p>
+            <p className="text-sm text-stone-600 mt-1">We do not infer your location. Open Filters and select your state, or set a farm location in Settings.</p>
+            <button onClick={() => setShowFilters(true)} className="btn btn-outline mt-3 text-sm">Choose location</button>
+          </div>
+        )}
         {result && !demoMode && (
           <DataBadge status={result.source.status === 'available' ? 'live' : 'unavailable'} />
         )}
@@ -243,16 +290,24 @@ export function MarketPage() {
           {result && <SourceInfo source={result.source} />}
 
           <p className="text-xs text-stone-500 mt-3" aria-live="polite">
-            Showing {filteredPrices.length} market {filteredPrices.length === 1 ? 'record' : 'records'}
+            Showing {visiblePrices.length} of {filteredPrices.length} market {filteredPrices.length === 1 ? 'record' : 'records'}
             {selectedCropLabel ? ` for ${selectedCropLabel}` : ''}
             {filters.state ? ` in ${filters.state}` : ''} · prices per quintal (₹/qtl)
           </p>
 
           <div className="grid gap-3 sm:gap-4 mt-2 sm:grid-cols-2 xl:grid-cols-3">
-            {filteredPrices.map((p, i) => (
+            {visiblePrices.map((p, i) => (
               <PriceCard key={`${p.market}-${p.commodity}-${p.date}-${i}`} price={p} isDemo={demoMode} />
             ))}
           </div>
+          {filteredPrices.length > 5 && (
+            <button
+              onClick={() => setShowAllRecords((showing) => !showing)}
+              className="btn btn-outline mt-3 text-sm"
+            >
+              {showAllRecords ? 'Show the five most relevant' : `Show all ${filteredPrices.length} records`}
+            </button>
+          )}
 
           {/* Trend Section */}
           <TrendSection trendData={trendData} period={trendPeriod} setPeriod={setTrendPeriod} />
@@ -350,6 +405,11 @@ function PriceCard({ price, isDemo }: { price: MarketPrice; isDemo: boolean }) {
       <p className="text-[10px] text-stone-400 mt-1.5 pt-1.5 border-t border-stone-100">
         {price.variety ? `Variety: ${price.variety} · ` : ''}Price per quintal (₹/qtl) · AGMARKNET
       </p>
+      {price.validationWarnings && price.validationWarnings.length > 0 && (
+        <p className="mt-2 text-xs font-medium text-amber-800" role="status">
+          Verify this record with AGMARKNET: {price.validationWarnings.join('; ')}.
+        </p>
+      )}
       </div>
     </article>
   );

@@ -11,6 +11,7 @@ export type Intent =
   | 'CROP_PROFIT'
   | 'CROP_RISK'
   | 'CROP_BUYER'
+  | 'RBK_FINDER'
   | 'GENERAL_AGRICULTURE';
 
 export interface IntentResult {
@@ -18,6 +19,39 @@ export interface IntentResult {
   confidence: number;
   matchedKeywords: string[];
 }
+
+export const ALL_CHILLI_MARKET_COMMODITIES = ['Green Chilli', 'Dry Chillies', 'Red Chilli'] as const;
+
+export function isAllChilliPriceFollowUp(
+  query: string,
+  history: Array<{ role: string; text: string }>,
+  hasRecentChilliMarketContext = false,
+): boolean {
+  const asksForAllThree = /\b(?:all\s+three|three\s+(?:types|varieties)|3\s+(?:types|varieties)|moodu\s+rakala|mudu\s+rakala|3\s+rakal(?:aku|aki))\b|మూడు రకాల/i.test(query);
+  if (!asksForAllThree) return false;
+  if (hasRecentChilliMarketContext) {
+    const explicitlyDifferentCrop = /\b(?:rice|paddy|wheat|maize|corn|cotton|tomato|potato|onion|banana|mango|groundnut|soybean)\b|వరి|గోధుమ|మొక్కజొన్న|పత్తి|టమాట|ఉల్లిపాయ|చावल|गेहूं|मक्का|कपास|टमाटर/i.test(query);
+    return !explicitlyDifferentCrop;
+  }
+  if (detectIntent(query).intent !== 'MARKET_PRICE') return false;
+
+  const lastAssistantMessage = [...history].reverse().find((message) => message.role === 'assistant');
+  if (!lastAssistantMessage) return false;
+  const previousClarification = lastAssistantMessage.text.toLowerCase();
+  const mentionsGreen = /green chilli|పచ్చిమిర్చి|हरी मिर्च/.test(previousClarification);
+  const mentionsDry = /dry chilli|dry chillies|ఎండుమిర్చి|सूखी मिर्च/.test(previousClarification);
+  const mentionsRed = /red chilli|ఎర్రమిర్చి|लाल मिर्च/.test(previousClarification);
+  return mentionsGreen && mentionsDry && mentionsRed;
+}
+
+const DISEASE_TOPIC_PATTERN = /\b(?:disease|diseases|infection|infections|crop disease|crop diseases|plant disease|plant diseases|వ్యాధి|తెగులు|बीमारी|रोग)\b/i;
+const DISEASE_EDUCATION_PATTERN = /\b(?:how|why|what|explain|limitations?|precautions?|prevent(?:ion|ing)?|avoid|accuracy|accurate|reliable|detection|detect(?:ing)?|prediction|predict(?:ing)?|apps?|works?)\b|ఎలా|ఎందుకు|ఏమిటి|వివరించ|నివారణ|ఖచ్చితత్వం|कैसे|क्यों|क्या|समझाइए|रोकथाम|सटीकता/i;
+const DISEASE_SYMPTOM_PATTERN = /\b(?:spots?|yellow(?:ing)?|brown|wilt(?:ing)?|rot(?:ting)?|blight|rust|mildew|mold|fungus|curl(?:ing)?|dry(?:ing)?|dying|holes?|lesions?)\b/i;
+const PLANT_REFERENCE_PATTERN = /\b(?:crop|plant|leaf|leaves|rice|paddy|tomato|wheat|maize|corn|cotton|groundnut|chilli|chili|potato|grape|mango|banana)\b/i;
+const PERSONAL_REFERENCE_PATTERN = /\b(?:my|our|this|these|the)\b/i;
+const IMAGE_REFERENCE_PATTERN = /\b(?:image|photo|picture|plant image|crop image)\b/i;
+const CROP_RECOMMENDATION_REQUEST_PATTERN = /\b(?:recommend|suggest)\b.{0,40}\b(?:crop|crops|plant|plants)\b|\b(?:crop|crops)\b.{0,40}\b(?:recommend|suggest)\b|\b(?:best|suitable|good)\s+(?:crop|crops)\b|\b(?:what|which)\s+(?:crop|crops)\s+(?:should|can|could)\s+(?:i|we|farmers)\s+(?:grow|plant|cultivate|sow)\b|\bwhat\s+(?:should|can|could)\s+(?:i|we)\s+(?:grow|plant|cultivate|sow)\b|\bwhat\s+to\s+(?:grow|plant|cultivate|sow)\b/i;
+const RBK_FINDER_PATTERN = /\b(?:rbk|rythu\s+bharosa\s+(?:kendra|kendram)|rythu\s+seva\s+kendra)\b|రైతు\s*భరోసా\s*కేంద్రం|రైతు\s*సేవా\s*కేంద్రం|रायथु\s*भारोसा\s*केंद्र/i;
 
 interface IntentKeyword {
   intent: Intent;
@@ -97,8 +131,11 @@ const INTENT_KEYWORDS: IntentKeyword[] = [
     intent: 'CROP_RECOMMENDATION',
     weight: 1.0,
     keywords: [
-      'which crop', 'what crop', 'recommend', 'grow', 'plant', 'cultivate',
-      'sow', 'best crop', 'crop for', 'suitable crop', 'what to grow',
+      'which crop', 'what crop', 'recommend a crop', 'recommend crops',
+      'crop recommendation', 'crop recommendations', 'suggest a crop',
+      'best crop', 'crop for', 'suitable crop', 'what to grow',
+      'what should i grow', 'what should i plant', 'what to plant',
+      'which crop should i grow', 'which crop to grow', 'what crop to plant',
       'ఏ పంట', 'ఏమి పండించాలి', 'పంట సిఫారసు', 'నాటడానికి',
       'कौन सी फसल', 'क्या उगाएं', 'फसल सुझाव', 'बोना',
       'எந்த பயிர்', 'என்ன வளர்க்க', 'பயிர் பரிந்துரை',
@@ -178,10 +215,26 @@ export function detectIntent(query: string): IntentResult {
   if (!lower) {
     return { intent: 'GENERAL_AGRICULTURE', confidence: 0, matchedKeywords: [] };
   }
+  if (RBK_FINDER_PATTERN.test(lower)) {
+    return { intent: 'RBK_FINDER', confidence: 1, matchedKeywords: ['RBK finder'] };
+  }
 
+  const diagnosticRequest = isCropDiseaseDiagnosticRequest(lower);
+  if (diagnosticRequest) {
+    return { intent: 'CROP_DISEASE', confidence: 1, matchedKeywords: ['diagnostic request'] };
+  }
+
+  const educationalDiseaseQuestion = DISEASE_TOPIC_PATTERN.test(lower)
+    && DISEASE_EDUCATION_PATTERN.test(lower);
+  const cropRecommendationRequest = CROP_RECOMMENDATION_REQUEST_PATTERN.test(lower)
+    || ['ఏమి పండించాలి', 'పంట సిఫారసు', 'क्या उगाएं', 'फसल सुझाव', 'क्या बोएं']
+      .some((phrase) => lower.includes(phrase));
   const scores = new Map<Intent, { score: number; keywords: string[] }>();
 
   for (const entry of INTENT_KEYWORDS) {
+    if (entry.intent === 'CROP_DISEASE' && educationalDiseaseQuestion) continue;
+    if (entry.intent === 'CROP_RECOMMENDATION' && !cropRecommendationRequest) continue;
+
     let score = 0;
     const matched: string[] = [];
     for (const kw of entry.keywords) {
@@ -213,4 +266,19 @@ export function detectIntent(query: string): IntentResult {
 
   const confidence = Math.min(bestScore / 2, 1.0);
   return { intent: bestIntent, confidence, matchedKeywords: bestKeywords };
+}
+
+export function isCropDiseaseDiagnosticRequest(query: string): boolean {
+  const lower = query.toLowerCase().trim();
+  if (!lower) return false;
+
+  const hasPersonalSymptoms = PERSONAL_REFERENCE_PATTERN.test(lower)
+    && PLANT_REFERENCE_PATTERN.test(lower)
+    && DISEASE_SYMPTOM_PATTERN.test(lower);
+  const hasExplicitDiagnosis = /\bdiagnos(?:e|ing)\b/i.test(lower);
+  const hasImageDiagnosis = IMAGE_REFERENCE_PATTERN.test(lower)
+    && /\b(?:diagnos(?:e|ing)|identify|what disease|which disease|what is wrong)\b/i.test(lower);
+  const asksToIdentifySpecificDisease = /\b(?:what|which) disease\b.{0,50}\b(?:this|it|my|our|plant|crop|rice|tomato)\b/i.test(lower);
+
+  return hasPersonalSymptoms || hasExplicitDiagnosis || hasImageDiagnosis || asksToIdentifySpecificDisease;
 }

@@ -62,6 +62,7 @@ const TEMPLATES: Record<LanguageCode, ResponseTemplate> = {
       CROP_PROFIT: 'Profit Analysis',
       CROP_RISK: 'Crop Risk',
       CROP_BUYER: 'Crop Buyer',
+      RBK_FINDER: 'Rythu Bharosa Kendra Finder',
       GENERAL_AGRICULTURE: 'General Agriculture',
     },
     entityLabels: {
@@ -117,6 +118,7 @@ const TEMPLATES: Record<LanguageCode, ResponseTemplate> = {
       CROP_PROFIT: 'లాభ విశ్లేషణ',
       CROP_RISK: 'పంట ప్రమాదం',
       CROP_BUYER: 'పంట కొనుగోలుదారు',
+      RBK_FINDER: 'రైతు భరోసా కేంద్రం',
       GENERAL_AGRICULTURE: 'సాధారణ వ్యవసాయం',
     },
     entityLabels: {
@@ -172,6 +174,7 @@ const TEMPLATES: Record<LanguageCode, ResponseTemplate> = {
       CROP_PROFIT: 'लाभ विश्लेषण',
       CROP_RISK: 'फसल जोखिम',
       CROP_BUYER: 'फसल खरीदार',
+      RBK_FINDER: 'रायथु भरोसा केंद्र',
       GENERAL_AGRICULTURE: 'सामान्य कृषि',
     },
     entityLabels: {
@@ -227,6 +230,7 @@ const TEMPLATES: Record<LanguageCode, ResponseTemplate> = {
       CROP_PROFIT: 'லாப பகுப்பாய்வு',
       CROP_RISK: 'பயிர் ஆபத்து',
       CROP_BUYER: 'பயிர் வாங்குபவர்',
+      RBK_FINDER: 'ரைது பரோசா மையம்',
       GENERAL_AGRICULTURE: 'பொது வேளாண்மை',
     },
     entityLabels: {
@@ -282,6 +286,7 @@ const TEMPLATES: Record<LanguageCode, ResponseTemplate> = {
       CROP_PROFIT: 'ಲಾಭ ವಿಶ್ಲೇಷಣೆ',
       CROP_RISK: 'ಬೆಳೆ ಅಪಾಯ',
       CROP_BUYER: 'ಬೆಳೆ ಖರೀದಿದಾರ',
+      RBK_FINDER: 'ರೈತ ಭರೋಸಾ ಕೇಂದ್ರ',
       GENERAL_AGRICULTURE: 'ಸಾಮಾನ್ಯ ಕೃಷಿ',
     },
     entityLabels: {
@@ -337,6 +342,7 @@ const TEMPLATES: Record<LanguageCode, ResponseTemplate> = {
       CROP_PROFIT: 'ലാഭ വിശകലനം',
       CROP_RISK: 'വിള അപകടം',
       CROP_BUYER: 'വിള വാങ്ങുന്നവൻ',
+      RBK_FINDER: 'റൈതു ഭരോസ കേന്ദ്രം',
       GENERAL_AGRICULTURE: 'പൊതു കാർഷികം',
     },
     entityLabels: {
@@ -392,6 +398,7 @@ const TEMPLATES: Record<LanguageCode, ResponseTemplate> = {
       CROP_PROFIT: 'नफा विश्लेषण',
       CROP_RISK: 'पीक धोका',
       CROP_BUYER: 'पीक खरेदीदार',
+      RBK_FINDER: 'रायथु भरोसा केंद्र',
       GENERAL_AGRICULTURE: 'सामान्य शेती',
     },
     entityLabels: {

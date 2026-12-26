@@ -1,22 +1,24 @@
 import type { AIResponse, LocationInfo } from '@/types';
-import { detectIntent, type Intent, type IntentResult } from './intentDetector';
+import { detectIntent, isCropDiseaseDiagnosticRequest, type Intent, type IntentResult } from './intentDetector';
 import { extractEntities, type ExtractedEntities } from './entityExtractor';
 import { validateFreshness, type FreshnessResult } from './freshnessValidator';
 import { getResponseTemplate, formatEntities, type LanguageCode } from './multilingualResponses';
 import { detectLanguage } from './languageDetector';
 import { OFFICIAL_SOURCES, formatLastUpdated } from './sourceMetadata';
-import { fetchMarketPrices } from './marketService';
+import { fetchMarketPrices, filterPricesByCrop, rankMarketPricesByLocation } from './marketService';
 import { fetchWeather } from './weatherService';
 import { getKnownSchemes } from './schemeService';
 import { getSellCropRoutes } from './sellCropService';
 import { analyzeCropHealth } from './cropHealthService';
 import { getCropRecommendations } from './cropRecommendationService';
 import { getAgricultureKnowledge } from './agricultureKnowledgeService';
+import { findRythuBharosaKendra } from './rbkFinderService';
 
 export interface RADEContext {
   location: LocationInfo | null;
   language: string;
   demoMode: boolean;
+  marketCommodities?: readonly string[];
 }
 
 export interface RADEResult {
@@ -31,10 +33,118 @@ export interface RADEResult {
 
 type ResponseTpl = ReturnType<typeof getResponseTemplate>;
 
+function formatMarketPriceLine(
+  price: {
+    commodity: string;
+    market: string;
+    minPrice: number | null;
+    maxPrice: number | null;
+    modalPrice: number | null;
+    priceUnit?: string;
+    date: string;
+    validationWarnings?: string[];
+  },
+  lang: LanguageCode,
+): string {
+  const warning = price.validationWarnings?.length
+    ? lang === 'te'
+      ? ' ⚠️ అధికారిక మూలంతో ధృవీకరించండి.'
+      : lang === 'hi'
+        ? ' ⚠️ आधिकारिक स्रोत से सत्यापित करें।'
+        : ' ⚠️ Verify this record against the official source.'
+    : '';
+  if (lang === 'te') {
+    return `${price.commodity} — ${price.market}: కనిష్ఠం ₹${price.minPrice ?? '—'}, గరిష్ఠం ₹${price.maxPrice ?? '—'}, మోడల్ ₹${price.modalPrice ?? '—'}/క్వింటాల్ (${price.date})${warning}`;
+  }
+  if (lang === 'hi') {
+    return `${price.commodity} — ${price.market}: न्यूनतम ₹${price.minPrice ?? '—'}, अधिकतम ₹${price.maxPrice ?? '—'}, मॉडल ₹${price.modalPrice ?? '—'}/क्विंटल (${price.date})${warning}`;
+  }
+  return `${price.commodity} — ${price.market}: Min Rs.${price.minPrice ?? '—'}, Max Rs.${price.maxPrice ?? '—'}, Modal Rs.${price.modalPrice ?? '—'}/${price.priceUnit ?? 'quintal'} (${price.date})${warning}`;
+}
+
 async function routeMarketPrice(
-  _q: string, entities: ExtractedEntities, _ctx: RADEContext, lang: LanguageCode, tpl: ResponseTpl,
+  _q: string, entities: ExtractedEntities, ctx: RADEContext, lang: LanguageCode, tpl: ResponseTpl,
 ): Promise<AIResponse> {
-  const result = await fetchMarketPrices();
+  const marketLocation = ctx.location && (ctx.location.district || ctx.location.state)
+    ? ctx.location
+    : null;
+  const askForMarketLocation = (): AIResponse => ({
+    text: lang === 'te'
+      ? 'మీకు సమీపంలోని మార్కెట్ ధరల కోసం మీ రాష్ట్రం లేదా జిల్లాను చెప్పండి.'
+      : lang === 'hi'
+        ? 'नज़दीकी मंडी भाव के लिए अपना राज्य या ज़िला बताएं।'
+        : 'Please tell me your state or district so I can find nearby market prices.',
+    confidence: null,
+    dataStatus: 'ai',
+    sources: [],
+    actions: [],
+  });
+  const locationOptions = {
+    district: marketLocation?.district || undefined,
+  };
+  if (ctx.marketCommodities?.length) {
+    if (!marketLocation) return askForMarketLocation();
+    const groups = await Promise.all(ctx.marketCommodities.map(async (commodity) => {
+      const result = await fetchMarketPrices(marketLocation.state || undefined, commodity, undefined, locationOptions);
+      const prices = result.source.status === 'unavailable'
+        ? []
+        : rankMarketPricesByLocation(
+          filterPricesByCrop(result.prices, commodity),
+          marketLocation,
+        ).slice(0, ctx.marketCommodities?.length === 1 ? 5 : 1);
+      return {
+        commodity,
+        prices,
+        source: result.source,
+      };
+    }));
+    const hasPrices = groups.some((group) => group.prices.length > 0);
+    const lines = groups.map(({ commodity, prices }) => {
+      const heading = lang === 'te'
+        ? `\n${commodity === 'Green Chilli' ? 'పచ్చిమిర్చి' : commodity === 'Dry Chillies' ? 'ఎండుమిర్చి' : 'ఎర్రమిర్చి'}`
+        : lang === 'hi'
+          ? `\n${commodity === 'Green Chilli' ? 'हरी मिर्च' : commodity === 'Dry Chillies' ? 'सूखी मिर्च' : 'लाल मिर्च'}`
+          : `\n${commodity}`;
+      const details = prices.length > 0
+        ? prices.map((price) => formatMarketPriceLine(price, lang)).join('\n')
+        : lang === 'te'
+          ? 'ఈ రకానికి సరిపోలే ధృవీకరించిన ధర ప్రస్తుతం అందుబాటులో లేదు.'
+          : lang === 'hi'
+            ? 'इस प्रकार का कोई मेल खाता सत्यापित भाव अभी उपलब्ध नहीं है।'
+            : 'No matching verified price is currently available for this type.';
+      return `${heading}\n${details}`;
+    }).join('\n');
+    return {
+      text: `${lines}\n\n${groups[0]?.source.sourceName ?? OFFICIAL_SOURCES.AGMARKNET.name}`,
+      confidence: hasPrices ? 'High' : null,
+      dataStatus: hasPrices ? 'live' : 'unavailable',
+      sources: groups.map((group) => group.source),
+      actions: [{ label: tpl.actions.viewDetails, link: '/market' }],
+    };
+  }
+
+  const cropFilter = entities.crop;
+  if (cropFilter === 'Chilli') {
+    const clarification = lang === 'te'
+      ? 'మీరు పచ్చిమిర్చి, ఎండుమిర్చి లేదా ఎర్రమిర్చి ధర అడుగుతున్నారా? దయచేసి ఏ రకం చెప్పండి.'
+      : lang === 'hi'
+        ? 'क्या आप हरी मिर्च, सूखी मिर्च या लाल मिर्च का भाव पूछ रहे हैं? कृपया प्रकार बताएं।'
+        : 'Do you mean fresh green chilli, dry chilli, or red chilli? Please specify the commodity.';
+    return {
+      text: clarification,
+      confidence: null,
+      dataStatus: 'ai',
+      sources: [],
+      actions: [],
+    };
+  }
+  if (!marketLocation) return askForMarketLocation();
+  const result = await fetchMarketPrices(
+    marketLocation.state || undefined,
+    cropFilter || undefined,
+    undefined,
+    locationOptions,
+  );
   if (result.source.status === 'unavailable') {
     return {
       text: tpl.status.unavailable + ' — ' + (lang === 'te' ? 'మార్కెట్ ధరలు ప్రస్తుతం అందుబాటులో లేవు.' : lang === 'hi' ? 'बाजार भाव अभी उपलब्ध नहीं हैं।' : 'Live market data is temporarily unavailable.'),
@@ -42,11 +152,27 @@ async function routeMarketPrice(
       actions: [{ label: tpl.actions.retry, action: 'retry' }, { label: tpl.actions.openSource, link: OFFICIAL_SOURCES.AGMARKNET.url }],
     };
   }
-  const cropFilter = entities.crop;
-  const filtered = cropFilter ? result.prices.filter(p => p.commodity.toLowerCase().includes(cropFilter.toLowerCase())) : result.prices;
-  const prices = filtered.length > 0 ? filtered : result.prices.slice(0, 3);
+  const matchingPrices = cropFilter
+    ? filterPricesByCrop(result.prices, cropFilter)
+    : result.prices;
+  if (cropFilter && matchingPrices.length === 0) {
+    const cropLabel = cropFilter;
+    const unavailableMessage = lang === 'te'
+      ? `${cropLabel} కోసం ప్రస్తుతం సరిపోలే ధృవీకరించిన మార్కెట్ ధర అందుబాటులో లేదు.`
+      : lang === 'hi'
+        ? `${cropLabel} के लिए अभी कोई मेल खाता सत्यापित बाजार भाव उपलब्ध नहीं है।`
+        : `No matching verified market price is currently available for ${cropLabel}.`;
+    return {
+      text: unavailableMessage,
+      confidence: null,
+      dataStatus: 'unavailable',
+      sources: [result.source],
+      actions: [{ label: tpl.actions.retry, action: 'retry' }, { label: tpl.actions.openSource, link: OFFICIAL_SOURCES.AGMARKNET.url }],
+    };
+  }
+  const prices = rankMarketPricesByLocation(matchingPrices, marketLocation).slice(0, 5);
   const cropLabel = cropFilter || (lang === 'te' ? 'మీ పంట' : lang === 'hi' ? 'आपकी फसल' : 'your crop');
-  const priceLines = prices.slice(0, 5).map(p => `${p.commodity} — ${p.market}: Min Rs.${p.minPrice ?? '—'}, Max Rs.${p.maxPrice ?? '—'}, Modal Rs.${p.modalPrice ?? '—'}/quintal (${p.date})`).join('\n');
+  const priceLines = prices.map((price) => formatMarketPriceLine(price, lang)).join('\n');
   const header = lang === 'te' ? `ధరలు (${cropLabel}):` : lang === 'hi' ? `भाव (${cropLabel}):` : `Prices for ${cropLabel}:`;
   return {
     text: `${header}\n\n${priceLines}\n\nSource: ${result.source.sourceName}`,
@@ -88,6 +214,20 @@ async function routeWeather(
 async function routeCropDisease(
   query: string, entities: ExtractedEntities, _ctx: RADEContext, lang: LanguageCode, tpl: ResponseTpl,
 ): Promise<AIResponse> {
+  if (!isCropDiseaseDiagnosticRequest(query)) {
+    return {
+      text: lang === 'te'
+        ? 'దయచేసి పంట పేరు మరియు కనిపిస్తున్న లక్షణాలను చెప్పండి; అప్పుడు పంట ఆరోగ్య విశ్లేషణకు సహాయం చేయగలను.'
+        : lang === 'hi'
+          ? 'कृपया फसल का नाम और दिखाई देने वाले लक्षण बताएं, ताकि मैं फसल स्वास्थ्य विश्लेषण में मदद कर सकूँ।'
+          : 'Please share the crop name and visible symptoms, or open Crop Health to provide an image for diagnosis.',
+      confidence: null,
+      dataStatus: 'unavailable',
+      sources: [],
+      actions: [{ label: tpl.actions.viewDetails, link: '/crop-health' }],
+    };
+  }
+
   const analysis = analyzeCropHealth(entities.crop || '', query, '', '', '', '', '');
   const health = analysis.result;
   if (!health) {
@@ -203,6 +343,12 @@ async function routeGeneral(
   };
 }
 
+async function routeRBKFinder(
+  query: string, _entities: ExtractedEntities, ctx: RADEContext,
+): Promise<AIResponse> {
+  return findRythuBharosaKendra(query, ctx.location, ctx.language);
+}
+
 const ROUTERS: Record<Intent, (q: string, e: ExtractedEntities, ctx: RADEContext, lang: LanguageCode, tpl: ResponseTpl) => Promise<AIResponse>> = {
   MARKET_PRICE: routeMarketPrice,
   WEATHER: routeWeather,
@@ -216,18 +362,24 @@ const ROUTERS: Record<Intent, (q: string, e: ExtractedEntities, ctx: RADEContext
   CROP_PROFIT: routeCropProfit,
   CROP_RISK: routeCropProfit,
   CROP_BUYER: routeCropBuyer,
+  RBK_FINDER: routeRBKFinder,
   GENERAL_AGRICULTURE: routeGeneral,
 };
 
 export async function processWithRADE(query: string, context: RADEContext): Promise<RADEResult> {
   const processingSteps: string[] = [];
   const detectedLanguage = detectLanguage(query);
-  const lang = detectedLanguage as LanguageCode;
+  const supportedLanguages: LanguageCode[] = ['en', 'te', 'hi', 'ta', 'kn', 'ml', 'mr'];
+  const lang = supportedLanguages.find((supportedLanguage) => supportedLanguage === context.language)
+    ?? detectedLanguage as LanguageCode;
   const tpl = getResponseTemplate(lang);
 
-  processingSteps.push(`Language: ${detectedLanguage}`);
+  processingSteps.push(`Language: ${lang}`);
 
-  const intentResult = detectIntent(query);
+  const detectedIntent = detectIntent(query);
+  const intentResult: IntentResult = context.marketCommodities?.length
+    ? { ...detectedIntent, intent: 'MARKET_PRICE' }
+    : detectedIntent;
   processingSteps.push(`Intent: ${intentResult.intent}`);
 
   const entities = extractEntities(query);
@@ -238,7 +390,8 @@ export async function processWithRADE(query: string, context: RADEContext): Prom
   let response: AIResponse;
   try {
     response = await router(query, entities, context, lang, tpl);
-  } catch {
+  } catch (error) {
+    console.error('[smartfarm] RADE route failed:', error);
     response = {
       text: tpl.status.unavailable,
       confidence: null, dataStatus: 'unavailable', sources: [],
@@ -250,7 +403,16 @@ export async function processWithRADE(query: string, context: RADEContext): Prom
     ? validateFreshness(response.sources[0].lastUpdated) : null;
 
   if (freshness?.warning) {
-    response.text += `\n\n⚠️ ${freshness.warning}`;
+    const localizedWarning = lang === 'te'
+      ? freshness.level === 'STALE'
+        ? 'ఈ సమాచారం పాతది కావచ్చు. అధికారిక మూలంలో తాజా వివరాలను ధృవీకరించండి.'
+        : 'ఈ సమాచారం చివరిసారిగా ఎప్పుడు నవీకరించబడిందో నిర్ధారించలేకపోయాం.'
+      : lang === 'hi'
+        ? freshness.level === 'STALE'
+          ? 'यह जानकारी पुरानी हो सकती है। आधिकारिक स्रोत पर नवीनतम विवरण सत्यापित करें।'
+          : 'यह निर्धारित नहीं हो सका कि जानकारी आखिरी बार कब अपडेट हुई थी।'
+        : freshness.warning;
+    response.text += `\n\n⚠️ ${localizedWarning}`;
   }
 
   return { response, intent: intentResult.intent, intentResult, entities, freshness, detectedLanguage, processingSteps };

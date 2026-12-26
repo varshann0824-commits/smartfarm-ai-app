@@ -15,13 +15,17 @@ export interface MarketPrice {
   market: string;
   state: string;
   district: string;
+  latitude?: number | null;
+  longitude?: number | null;
   /** AGMARKNET `variety`; absent for records/feeds that do not publish it. */
   variety?: string | null;
   minPrice: number | null;
   maxPrice: number | null;
   modalPrice: number | null;
+  priceUnit?: 'quintal';
   arrivals: string | null;
   date: string;
+  validationWarnings?: string[];
 }
 
 export interface MarketForecastPoint {

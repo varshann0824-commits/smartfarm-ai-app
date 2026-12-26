@@ -5,6 +5,7 @@ export interface AIAssistantContext {
   location: LocationInfo | null;
   language: string;
   demoMode: boolean;
+  marketCommodities?: readonly string[];
 }
 
 export async function processAIQuery(query: string, context: AIAssistantContext): Promise<AIResponse> {
@@ -12,6 +13,7 @@ export async function processAIQuery(query: string, context: AIAssistantContext)
     location: context.location,
     language: context.language,
     demoMode: context.demoMode,
+    marketCommodities: context.marketCommodities,
   };
 
   const result = await processWithRADE(query, radeContext);
@@ -23,6 +25,7 @@ export async function processAIQueryWithRADE(query: string, context: AIAssistant
     location: context.location,
     language: context.language,
     demoMode: context.demoMode,
+    marketCommodities: context.marketCommodities,
   };
 
   return processWithRADE(query, radeContext);
