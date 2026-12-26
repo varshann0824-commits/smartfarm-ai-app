@@ -26,7 +26,15 @@ const CROP_NAMES: Record<string, string> = {
   onion: 'Onion', ఉల్లిపాయ: 'Onion', प्याज: 'Onion', வெங்காயம்: 'Onion', ಈರುಳ್ಳಿ: 'Onion', സവാള: 'Onion',
   tomato: 'Tomato', టమాట: 'Tomato', टमाटर: 'Tomato', தக்காளி: 'Tomato', ಟೊಮ್ಯಾಟೊ: 'Tomato', തക്കാളി: 'Tomato',
   potato: 'Potato', ఆలుగడ్డ: 'Potato', आलू: 'Potato', உருளைக்கிழங்கு: 'Potato', ಆಲೂಗಡ್ಡೆ: 'Potato', ഉരുളക്കിഴങ്ങ്: 'Potato',
-  chilli: 'Chilli', chili: 'Chilli', మిరప: 'Chilli', मिर्च: 'Chilli', மிளகாய்: 'Chilli', ಮೆಣಸಿನಕಾಯಿ: 'Chilli', മുളക്: 'Chilli',
+  'pachi mirchi': 'Green Chilli', 'pachimirchi': 'Green Chilli', 'pachi mirap': 'Green Chilli', pachimirap: 'Green Chilli',
+  'green chilli': 'Green Chilli', 'green chillies': 'Green Chilli', 'fresh green chilli': 'Green Chilli',
+  'పచ్చి మిర్చి': 'Green Chilli', పచ్చిమిర్చి: 'Green Chilli', 'పచ్చి మిరప': 'Green Chilli', పచ్చిమిరప: 'Green Chilli',
+  'endu mirchi': 'Dry Chillies', endumirchi: 'Dry Chillies', 'endu mirap': 'Dry Chillies',
+  'dry chilli': 'Dry Chillies', 'dry chillies': 'Dry Chillies', 'ఎండు మిర్చి': 'Dry Chillies', ఎండుమిర్చి: 'Dry Chillies',
+  'red chilli': 'Red Chilli', 'red chillies': 'Red Chilli', 'red chili': 'Red Chilli', 'red chilies': 'Red Chilli',
+  'erra mirchi': 'Red Chilli', erramirchi: 'Red Chilli', 'erra mirap': 'Red Chilli',
+  'ఎర్ర మిర్చి': 'Red Chilli', ఎర్రమిర్చి: 'Red Chilli', 'लाल मिर्च': 'Red Chilli',
+  chilli: 'Chilli', chili: 'Chilli', mirchi: 'Chilli', మిరప: 'Chilli', మిరపకాయ: 'Chilli', మిరపకాయలు: 'Chilli', మిర్చి: 'Chilli', मिर्च: 'Chilli', மிளகாய்: 'Chilli', ಮೆಣಸಿನಕಾಯಿ: 'Chilli', മുളക്: 'Chilli',
   turmeric: 'Turmeric', పసుపు: 'Turmeric', हल्दी: 'Turmeric', மஞ்சள்: 'Turmeric', ಅರಿಶಿನ: 'Turmeric', മഞ്ഞൾ: 'Turmeric',
   sugarcane: 'Sugarcane', చెరకు: 'Sugarcane', गन्ना: 'Sugarcane', கரும்பு: 'Sugarcane', ಕಬ್ಬು: 'Sugarcane', കരുമ്പ്: 'Sugarcane',
   banana: 'Banana', అరటి: 'Banana', केला: 'Banana', வாழை: 'Banana', ಬಾಳೆ: 'Banana', വാഴ: 'Banana',
@@ -182,7 +190,7 @@ export function extractEntities(query: string): ExtractedEntities {
   let weatherCondition: string | null = null;
 
   // Extract crop
-  for (const [keyword, value] of Object.entries(CROP_NAMES)) {
+  for (const [keyword, value] of Object.entries(CROP_NAMES).sort(([left], [right]) => right.length - left.length)) {
     if (lower.includes(keyword)) {
       crop = value;
       break;
@@ -285,4 +293,18 @@ export function extractEntities(query: string): ExtractedEntities {
     weatherCondition,
     missingEntities,
   };
+}
+
+export function resolveChilliMarketFollowUp(
+  query: string,
+  pendingCrop: string | null,
+): 'Green Chilli' | 'Dry Chillies' | 'Red Chilli' | null {
+  if (pendingCrop !== 'Chilli') return null;
+  if (/\b(?:spots?|yellow(?:ing)?|brown|wilt(?:ing)?|rot(?:ting)?|blight|rust|mildew|mold|fungus|curl(?:ing)?|dying|holes?|lesions?|disease|infection|diagnos(?:e|is))\b/i.test(query)) {
+    return null;
+  }
+  const crop = extractEntities(query).crop;
+  return crop === 'Green Chilli' || crop === 'Dry Chillies' || crop === 'Red Chilli'
+    ? crop
+    : null;
 }

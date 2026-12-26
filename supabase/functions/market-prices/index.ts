@@ -38,6 +38,7 @@ const FAST_FAILURE_BUDGET_MS = 15_000;
 
 interface MarketQuery {
   state?: string;
+  district?: string;
   crop?: string;
   market?: string;
 }
@@ -115,6 +116,7 @@ async function requestDataGov(
   });
 
   if (query.state?.trim()) params.append('filters[state]', query.state.trim());
+  if (query.district?.trim()) params.append('filters[district]', query.district.trim());
   if (query.crop?.trim()) params.append('filters[commodity]', query.crop.trim());
   if (query.market?.trim()) params.append('filters[market]', query.market.trim());
 
@@ -184,8 +186,9 @@ serve(async (req: Request) => {
     }
 
     const url = new URL(req.url);
-    const query: MarketQuery = {
+    let query: MarketQuery = {
       state: url.searchParams.get('state') || undefined,
+      district: normalizeMarketName(url.searchParams.get('district') || '') || undefined,
       crop: url.searchParams.get('crop') || undefined,
       market: normalizeMarketName(url.searchParams.get('market') || ''),
     };
@@ -210,6 +213,18 @@ serve(async (req: Request) => {
     }
 
     if (result.kind === 'ok') {
+      if (query.district && isEmptyRecordPage(result.data)) {
+        const relaxed = await requestDataGov(
+          apiKey,
+          { ...query, district: undefined },
+          RELAXED_MARKET_PAGE_SIZE,
+          RELAXED_MARKET_TIMEOUT_MS,
+        );
+        if (relaxed.kind === 'ok') {
+          result = relaxed;
+          query = { ...query, district: undefined };
+        }
+      }
       // data.gov.in has no partial-match filter for mandi names, so a
       // partially typed or differently-cased search ("Guntu", "guntur") would
       // otherwise return nothing even when the mandi exists. When an exact

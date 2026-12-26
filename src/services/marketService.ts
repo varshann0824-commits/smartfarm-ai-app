@@ -90,11 +90,8 @@ export const COMMON_STATES = [
   'Nagaland', 'Mizoram', 'Arunachal Pradesh', 'Sikkim',
 ];
 
-// Aliases map each AGMARKNET canonical value to spellings /
-// singular-plural / regional variants farmers may type or that older
-// saved filters / demo data may use. Matching is normalised
-// (case-insensitive, punctuation-insensitive), so e.g. "Chilli",
-// "chillies" and "green chilli" all resolve to "Dry Chillies".
+// Aliases map AGMARKNET commodities to spellings and regional variants while
+// keeping fresh green, red and dry chilli commodities separate.
 const CROP_ALIASES: Record<string, string[]> = {
   paddy: ['rice', 'dhan', 'paddy rice', 'common paddy'],
   wheat: ['wheats'],
@@ -105,7 +102,9 @@ const CROP_ALIASES: Record<string, string[]> = {
   onion: ['onions', 'pyaz', 'kanda'],
   tomato: ['tomatoes', 'tamatar'],
   potato: ['potatoes', 'aloo', 'alu'],
-  'dry chillies': ['chilli', 'chillies', 'green chilli', 'red chilli', 'mirchi', 'dry chilli'],
+  'dry chillies': ['dry chilli', 'dry chillies', 'dry chili', 'dry chilies', 'endu mirchi', 'endumirchi', 'endu mirap', 'chillies dry'],
+  'green chilli': ['green chillies', 'green chili', 'green chilis', 'fresh green chilli', 'fresh green chillies', 'pachi mirchi', 'pachimirchi', 'pachi mirap', 'pachimirap', 'chillies green'],
+  'red chilli': ['red chillies', 'red chili', 'red chilies', 'chillies red'],
   turmeric: ['haldi', 'pasupu'],
   gram: ['bengal gram', 'chana', 'chickpea', 'chick pea', 'gram dal'],
   arhar: ['pigeon pea', 'tur', 'toor', 'toor dal', 'red gram'],
@@ -142,7 +141,6 @@ const CROP_ALIASES: Record<string, string[]> = {
 function normalizeCropName(name: string): string {
   return name
     .toLowerCase()
-    .replace(/\(.*?\)/g, ' ')
     .replace(/[^a-z0-9\s]/g, ' ')
     .replace(/\s+/g, ' ')
     .trim();
@@ -169,12 +167,13 @@ function canonicalCropKey(name: string): string | null {
 export function resolveCropValue(input: string): string {
   const key = canonicalCropKey(input);
   if (!key) return input.trim();
-  return CROP_OPTIONS.find((o) => normalizeCropName(o.value) === key)?.value ?? input.trim();
+  return CROP_OPTIONS.find((o) => normalizeCropName(o.value) === key)?.value
+    ?? ({ 'green chilli': 'Green Chilli', 'red chilli': 'Red Chilli' }[key] || input.trim());
 }
 
 /**
- * Client-side match used after records arrive: canonical comparison
- * first, then a whole-word singular/plural-tolerant substring fallback.
+ * Client-side match used after records arrive: canonical comparison for
+ * known commodities, exact normalized comparison for unknown commodities.
  */
 export function matchesCropFilter(commodity: string, filterValue: string): boolean {
   const normCommodity = normalizeCropName(commodity);
@@ -184,12 +183,15 @@ export function matchesCropFilter(commodity: string, filterValue: string): boole
   if (normCommodity === normFilter) return true;
   const commodityKey = canonicalCropKey(commodity);
   const filterKey = canonicalCropKey(filterValue);
-  if (commodityKey && filterKey && commodityKey === filterKey) return true;
-  const words = normCommodity.split(' ');
-  if (words.includes(normFilter)) return true;
-  const singular = normFilter.endsWith('s') ? normFilter.slice(0, -1) : `${normFilter}s`;
-  if (words.includes(singular)) return true;
-  return normCommodity.includes(normFilter) || normFilter.includes(normCommodity);
+  if (filterKey) return commodityKey === filterKey;
+  return normCommodity === normFilter;
+}
+
+export function filterPricesByCrop<T extends { commodity: string }>(
+  prices: T[],
+  filterValue: string,
+): T[] {
+  return filterValue ? prices.filter(({ commodity }) => matchesCropFilter(commodity, filterValue)) : prices;
 }
 
 // The data.gov.in AGMARKNET API requires a registered API key.
@@ -205,6 +207,7 @@ export interface MarketFetchOptions {
    * holding up the dashboard.
    */
   timeoutMs?: number;
+  district?: string;
 }
 
 // Successful live responses are kept in memory for a short window so moving
@@ -251,12 +254,13 @@ export async function fetchMarketPrices(
     if (state?.trim()) params.append('state', state.trim());
     if (crop?.trim()) params.append('crop', resolveCropValue(crop));
     if (market?.trim()) params.append('market', market.trim());
+    if (options.district?.trim()) params.append('district', options.district.trim());
     const queryString = params.toString();
     const url = `${baseUrl}/functions/v1/market-prices${queryString ? `?${queryString}` : ''}`;
 
     // Serve an identical recent request from memory instead of asking the
     // flaky upstream again (see the cache comment above).
-    const cacheKey = `${state?.trim().toLowerCase() ?? ''}|${crop?.trim().toLowerCase() ?? ''}|${market?.trim().toLowerCase() ?? ''}`;
+    const cacheKey = `${state?.trim().toLowerCase() ?? ''}|${options.district?.trim().toLowerCase() ?? ''}|${crop?.trim().toLowerCase() ?? ''}|${market?.trim().toLowerCase() ?? ''}`;
     const cached = readMarketCache(cacheKey);
     if (cached) return cached;
 
@@ -297,18 +301,22 @@ export async function fetchMarketPrices(
       return unavailableMarketResult(reason ? `${reason} (${detail})` : detail);
     }
 
-    const prices: MarketPrice[] = data.records.filter(isRecord).map((record) => ({
-      commodity: readText(record, 'commodity'),
-      market: readText(record, 'market'),
-      state: readText(record, 'state'),
-      district: readText(record, 'district'),
-      minPrice: parsePrice(readText(record, 'min_price')),
-      maxPrice: parsePrice(readText(record, 'max_price')),
-      modalPrice: parsePrice(readText(record, 'modal_price')),
-      variety: readText(record, 'variety') || null,
-      arrivals: readText(record, 'arrivals') || null,
-      date: normalizeArrivalDate(readText(record, 'arrival_date')),
-    }));
+    const prices: MarketPrice[] = data.records.filter(isRecord).map((record) => {
+      const price: MarketPrice = {
+        commodity: readText(record, 'commodity'),
+        market: readText(record, 'market'),
+        state: readText(record, 'state'),
+        district: readText(record, 'district'),
+        minPrice: parsePrice(readText(record, 'min_price')),
+        maxPrice: parsePrice(readText(record, 'max_price')),
+        modalPrice: parsePrice(readText(record, 'modal_price')),
+        priceUnit: 'quintal',
+        variety: readText(record, 'variety') || null,
+        arrivals: readText(record, 'arrivals') || null,
+        date: normalizeArrivalDate(readText(record, 'arrival_date')),
+      };
+      return { ...price, validationWarnings: validateMarketPriceRecord(price) };
+    });
 
     const result: MarketResult = {
       prices,
@@ -393,8 +401,93 @@ function readText(record: Record<string, unknown>, field: string): string {
 
 function parsePrice(val: string): number | null {
   if (!val) return null;
-  const n = parseFloat(val.replace(/[^0-9.]/g, ''));
-  return isNaN(n) ? null : n;
+  const normalized = val.replace(/[,\s₹]/g, '').replace(/^Rs\.?/i, '');
+  if (!/^\d+(?:\.\d+)?$/.test(normalized)) return null;
+  const value = Number(normalized);
+  return Number.isFinite(value) ? value : null;
+}
+
+export function validateMarketPriceRecord(
+  price: Pick<MarketPrice, 'minPrice' | 'maxPrice' | 'modalPrice' | 'date'>,
+): string[] {
+  const warnings: string[] = [];
+  const values = [price.minPrice, price.maxPrice, price.modalPrice];
+  if (values.some((value) => value !== null && (!Number.isFinite(value) || value < 0))) {
+    warnings.push('A price is not a valid non-negative number');
+  }
+  if (price.minPrice === null || price.maxPrice === null || price.modalPrice === null) {
+    warnings.push('One or more price fields are missing or non-numeric');
+  }
+  if (price.minPrice !== null && price.maxPrice !== null && price.minPrice > price.maxPrice) {
+    warnings.push('Minimum price exceeds maximum price');
+  }
+  if (
+    price.modalPrice !== null
+    && price.minPrice !== null
+    && price.maxPrice !== null
+    && (price.modalPrice < price.minPrice || price.modalPrice > price.maxPrice)
+  ) {
+    warnings.push('Modal price is outside the minimum-maximum range');
+  }
+  if (!isValidArrivalDate(price.date)) warnings.push('Reported date is invalid or missing');
+  return warnings;
+}
+
+function isValidArrivalDate(value: string): boolean {
+  const normalized = normalizeArrivalDate(value);
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(normalized)) return false;
+  const date = new Date(`${normalized}T00:00:00Z`);
+  return Number.isFinite(date.getTime()) && date.toISOString().slice(0, 10) === normalized;
+}
+
+export function rankMarketPricesByLocation<
+  T extends Pick<MarketPrice, 'district' | 'state'> & Partial<Pick<MarketPrice, 'latitude' | 'longitude'>>,
+>(
+  prices: T[],
+  location: {
+    district?: string | null;
+    state?: string | null;
+    latitude?: number | null;
+    longitude?: number | null;
+  },
+): T[] {
+  const district = location.district?.trim().toLowerCase();
+  const state = location.state?.trim().toLowerCase();
+  const hasUserCoordinates = Number.isFinite(location.latitude) && Number.isFinite(location.longitude);
+  return prices
+    .map((price, index) => {
+      const districtMatch = Boolean(district && price.district.trim().toLowerCase() === district);
+      const stateMatch = Boolean(state && price.state.trim().toLowerCase() === state);
+      const hasMarketCoordinates = Number.isFinite(price.latitude)
+        && Number.isFinite(price.longitude);
+      if (hasUserCoordinates && hasMarketCoordinates) {
+        return {
+          price,
+          index,
+          relevance: 0,
+          distance: distanceKm(
+            location.latitude as number,
+            location.longitude as number,
+            price.latitude as number,
+            price.longitude as number,
+          ),
+        };
+      }
+      const relevance = districtMatch ? 1 : stateMatch ? 2 : 3;
+      return { price, index, relevance, distance: Number.POSITIVE_INFINITY };
+    })
+    .sort((a, b) => a.relevance - b.relevance || a.distance - b.distance || a.index - b.index)
+    .map(({ price }) => price);
+}
+
+function distanceKm(latitudeA: number, longitudeA: number, latitudeB: number, longitudeB: number): number {
+  const radians = (degrees: number) => degrees * Math.PI / 180;
+  const latitudeDelta = radians(latitudeB - latitudeA);
+  const longitudeDelta = radians(longitudeB - longitudeA);
+  const value = Math.sin(latitudeDelta / 2) ** 2
+    + Math.cos(radians(latitudeA)) * Math.cos(radians(latitudeB)) * Math.sin(longitudeDelta / 2) ** 2;
+  const bounded = Math.min(1, Math.max(0, value));
+  return 6371 * 2 * Math.atan2(Math.sqrt(bounded), Math.sqrt(1 - bounded));
 }
 
 // ---------------------------------------------------------------------------
