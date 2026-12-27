@@ -9,7 +9,8 @@
     "lint": "eslint .",
     "preview": "vite preview",
     "test:regression": "node --test tests/regressions.test.mjs",
-    "typecheck": "tsc --noEmit -p tsconfig.app.json"
+    "typecheck": "tsc --noEmit -p tsconfig.app.json",
+    "test:rag": "node --test tests/farm-knowledge-rag.test.mjs"
   },
   "dependencies": {
     "@react-three/drei": "^9.114.3",
