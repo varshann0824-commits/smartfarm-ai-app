@@ -1,0 +1,114 @@
+{
+  "schema_version": 1,
+  "last_reviewed_at": "2026-12-27",
+  "sources": [
+    {
+      "id": "india-soil-health-card-faq",
+      "publisher": "Department of Agriculture and Farmers Welfare, Government of India",
+      "title": "Soil Health Card Scheme - Frequently Asked Questions",
+      "url": "https://soilhealth.dac.gov.in/files/FAQ_Final_English.pdf",
+      "source_type": "government_guidance",
+      "source_region": ["India"],
+      "publication_date": null,
+      "last_checked_at": "2026-12-27",
+      "reuse_status": "metadata_and_original_paraphrase_only; reuse_permission_not_independently_verified",
+      "review_note": "Use only for general explanation of the Soil Health Card and soil-test-based nutrient decisions. Do not treat the document as a current crop- or district-specific fertilizer schedule."
+    },
+    {
+      "id": "angrau-regional-research-stations",
+      "publisher": "Acharya N. G. Ranga Agricultural University (ANGRAU)",
+      "title": "Regional Agricultural Research Stations",
+      "url": "https://angrau.ac.in/ANGRU/RARS.aspx",
+      "source_type": "university_extension_directory",
+      "source_region": ["Andhra Pradesh"],
+      "publication_date": null,
+      "last_checked_at": "2026-12-27",
+      "reuse_status": "metadata_and_original_paraphrase_only; reuse_permission_not_independently_verified",
+      "review_note": "Use to identify regional research mandates and the need to match advice to the relevant agro-climatic zone. It is not itself a package of practices."
+    },
+    {
+      "id": "tnau-cotton-ipm",
+      "publisher": "Tamil Nadu Agricultural University (TNAU)",
+      "title": "Integrated Pest Management - Cotton",
+      "url": "https://agritech.tnau.ac.in/crop_protection/crop_prot_ipm_cotton.html",
+      "source_type": "university_extension_guidance",
+      "source_region": ["Tamil Nadu"],
+      "publication_date": null,
+      "last_checked_at": "2026-12-27",
+      "reuse_status": "metadata_and_original_paraphrase_only; reuse_permission_not_independently_verified",
+      "review_note": "Use for cotton-specific monitoring and cultural IPM concepts only. Exclude pesticide products, doses, and spray schedules from this initial corpus. Verify local recommendations outside Tamil Nadu."
+    },
+    {
+      "id": "tnau-rice-water-management",
+      "publisher": "Tamil Nadu Agricultural University (TNAU)",
+      "title": "Rice Cultivation Practices - Water Management",
+      "url": "https://agritech.tnau.ac.in/expert_system/paddy/cultivationpractices3.html",
+      "source_type": "university_extension_guidance",
+      "source_region": ["Tamil Nadu"],
+      "publication_date": null,
+      "last_checked_at": "2026-12-27",
+      "reuse_status": "metadata_and_original_paraphrase_only; reuse_permission_not_independently_verified",
+      "review_note": "Use for rice growth-stage sensitivity concepts. Do not turn the page's local timings or interventions into universal irrigation schedules."
+    },
+    {
+      "id": "tnau-paddy-postharvest",
+      "publisher": "Tamil Nadu Agricultural University (TNAU)",
+      "title": "Paddy Post-Harvest Technology",
+      "url": "https://www.agritech.tnau.ac.in/expert_system/paddy/phtc.html",
+      "source_type": "university_extension_guidance",
+      "source_region": ["Tamil Nadu"],
+      "publication_date": null,
+      "last_checked_at": "2026-12-27",
+      "reuse_status": "metadata_and_original_paraphrase_only; reuse_permission_not_independently_verified",
+      "review_note": "Use for general harvest maturity, drying, and clean-storage principles. Check crop, variety, local weather, and buyer/market standards before giving numerical moisture targets."
+    },
+    {
+      "id": "tnau-groundnut-crop-management",
+      "publisher": "Tamil Nadu Agricultural University (TNAU)",
+      "title": "Groundnut Crop Management",
+      "url": "https://www.agritech.tnau.ac.in/agriculture/CropProduction/Oilseeds/oilseeds_groundnut01.html",
+      "source_type": "university_extension_guidance",
+      "source_region": ["Tamil Nadu"],
+      "publication_date": null,
+      "last_checked_at": "2026-12-27",
+      "reuse_status": "metadata_and_original_paraphrase_only; reuse_permission_not_independently_verified",
+      "review_note": "Use only broad soil- and field-condition concepts. Do not ingest its local input rates or blanket nutrient recommendations as Andhra Pradesh advice."
+    },
+    {
+      "id": "tnau-maize-rainfed",
+      "publisher": "Tamil Nadu Agricultural University (TNAU)",
+      "title": "Rainfed Maize - Field Preparation and Crop Management",
+      "url": "https://agritech.tnau.ac.in/agriculture/agri_maize_rainfed_maize.html",
+      "source_type": "university_extension_guidance",
+      "source_region": ["Tamil Nadu"],
+      "publication_date": null,
+      "last_checked_at": "2026-12-27",
+      "reuse_status": "metadata_and_original_paraphrase_only; reuse_permission_not_independently_verified",
+      "review_note": "Use only for the principle that rainfed maize practices depend on soil and field conditions. Exclude numerical fertilizer schedules from the initial corpus."
+    },
+    {
+      "id": "tnau-crop-rotation",
+      "publisher": "Tamil Nadu Agricultural University (TNAU)",
+      "title": "Crop Production - Crop Selection and Rotational Cropping",
+      "url": "https://agritech.tnau.ac.in/agriculture/agri_cropselect.html",
+      "source_type": "university_extension_guidance",
+      "source_region": ["Tamil Nadu"],
+      "publication_date": null,
+      "last_checked_at": "2026-12-27",
+      "reuse_status": "metadata_and_original_paraphrase_only; reuse_permission_not_independently_verified",
+      "review_note": "Use for general rotation-planning concepts only. The actual sequence must be adapted to local crops, soil, water, disease history, and university recommendations."
+    },
+    {
+      "id": "tnau-chilli-crop-guide",
+      "publisher": "Tamil Nadu Agricultural University (TNAU)",
+      "title": "Chilli - Crop Production Guide",
+      "url": "https://agritech.tnau.ac.in/banking/pdf/Chilli.pdf",
+      "source_type": "university_extension_guidance",
+      "source_region": ["Tamil Nadu"],
+      "publication_date": null,
+      "last_checked_at": "2026-12-27",
+      "reuse_status": "metadata_and_original_paraphrase_only; reuse_permission_not_independently_verified",
+      "review_note": "Use only general crop-stage and water-management concepts after agronomist review. Exclude pesticide prescriptions and numerical input rates."
+    }
+  ]
+}
