@@ -8,7 +8,9 @@
       "title": "Soil Health Card Scheme - Frequently Asked Questions",
       "url": "https://soilhealth.dac.gov.in/files/FAQ_Final_English.pdf",
       "source_type": "government_guidance",
-      "source_region": ["India"],
+      "source_region": [
+        "India"
+      ],
       "publication_date": null,
       "last_checked_at": "2026-12-27",
       "reuse_status": "metadata_and_original_paraphrase_only; reuse_permission_not_independently_verified",
@@ -20,7 +22,9 @@
       "title": "Regional Agricultural Research Stations",
       "url": "https://angrau.ac.in/ANGRU/RARS.aspx",
       "source_type": "university_extension_directory",
-      "source_region": ["Andhra Pradesh"],
+      "source_region": [
+        "Andhra Pradesh"
+      ],
       "publication_date": null,
       "last_checked_at": "2026-12-27",
       "reuse_status": "metadata_and_original_paraphrase_only; reuse_permission_not_independently_verified",
@@ -32,7 +36,9 @@
       "title": "Integrated Pest Management - Cotton",
       "url": "https://agritech.tnau.ac.in/crop_protection/crop_prot_ipm_cotton.html",
       "source_type": "university_extension_guidance",
-      "source_region": ["Tamil Nadu"],
+      "source_region": [
+        "Tamil Nadu"
+      ],
       "publication_date": null,
       "last_checked_at": "2026-12-27",
       "reuse_status": "metadata_and_original_paraphrase_only; reuse_permission_not_independently_verified",
@@ -44,7 +50,9 @@
       "title": "Rice Cultivation Practices - Water Management",
       "url": "https://agritech.tnau.ac.in/expert_system/paddy/cultivationpractices3.html",
       "source_type": "university_extension_guidance",
-      "source_region": ["Tamil Nadu"],
+      "source_region": [
+        "Tamil Nadu"
+      ],
       "publication_date": null,
       "last_checked_at": "2026-12-27",
       "reuse_status": "metadata_and_original_paraphrase_only; reuse_permission_not_independently_verified",
@@ -54,9 +62,11 @@
       "id": "tnau-paddy-postharvest",
       "publisher": "Tamil Nadu Agricultural University (TNAU)",
       "title": "Paddy Post-Harvest Technology",
-      "url": "https://www.agritech.tnau.ac.in/expert_system/paddy/phtc.html",
+      "url": "https://agritech.tnau.ac.in/expert_system/paddy/phtc.html",
       "source_type": "university_extension_guidance",
-      "source_region": ["Tamil Nadu"],
+      "source_region": [
+        "Tamil Nadu"
+      ],
       "publication_date": null,
       "last_checked_at": "2026-12-27",
       "reuse_status": "metadata_and_original_paraphrase_only; reuse_permission_not_independently_verified",
@@ -66,9 +76,11 @@
       "id": "tnau-groundnut-crop-management",
       "publisher": "Tamil Nadu Agricultural University (TNAU)",
       "title": "Groundnut Crop Management",
-      "url": "https://www.agritech.tnau.ac.in/agriculture/CropProduction/Oilseeds/oilseeds_groundnut01.html",
+      "url": "https://agritech.tnau.ac.in/agriculture/CropProduction/Oilseeds/oilseeds_groundnut01.html",
       "source_type": "university_extension_guidance",
-      "source_region": ["Tamil Nadu"],
+      "source_region": [
+        "Tamil Nadu"
+      ],
       "publication_date": null,
       "last_checked_at": "2026-12-27",
       "reuse_status": "metadata_and_original_paraphrase_only; reuse_permission_not_independently_verified",
@@ -80,7 +92,9 @@
       "title": "Rainfed Maize - Field Preparation and Crop Management",
       "url": "https://agritech.tnau.ac.in/agriculture/agri_maize_rainfed_maize.html",
       "source_type": "university_extension_guidance",
-      "source_region": ["Tamil Nadu"],
+      "source_region": [
+        "Tamil Nadu"
+      ],
       "publication_date": null,
       "last_checked_at": "2026-12-27",
       "reuse_status": "metadata_and_original_paraphrase_only; reuse_permission_not_independently_verified",
@@ -92,7 +106,9 @@
       "title": "Crop Production - Crop Selection and Rotational Cropping",
       "url": "https://agritech.tnau.ac.in/agriculture/agri_cropselect.html",
       "source_type": "university_extension_guidance",
-      "source_region": ["Tamil Nadu"],
+      "source_region": [
+        "Tamil Nadu"
+      ],
       "publication_date": null,
       "last_checked_at": "2026-12-27",
       "reuse_status": "metadata_and_original_paraphrase_only; reuse_permission_not_independently_verified",
@@ -101,14 +117,16 @@
     {
       "id": "tnau-chilli-crop-guide",
       "publisher": "Tamil Nadu Agricultural University (TNAU)",
-      "title": "Chilli - Crop Production Guide",
-      "url": "https://agritech.tnau.ac.in/banking/pdf/Chilli.pdf",
+      "title": "Chilli - Cultural Practices",
+      "url": "https://agritech.tnau.ac.in/horticulture/horti_vegetables_chilli_cultural.html",
       "source_type": "university_extension_guidance",
-      "source_region": ["Tamil Nadu"],
+      "source_region": [
+        "Tamil Nadu"
+      ],
       "publication_date": null,
       "last_checked_at": "2026-12-27",
       "reuse_status": "metadata_and_original_paraphrase_only; reuse_permission_not_independently_verified",
-      "review_note": "Use only general crop-stage and water-management concepts after agronomist review. Exclude pesticide prescriptions and numerical input rates."
+      "review_note": "Use for broad crop establishment and water-management concepts only. The published weekly irrigation interval is region-specific and must not be treated as a universal schedule. Exclude herbicide, fertilizer-dose, and chemical prescriptions from the initial corpus."
     }
   ]
 }
