@@ -28,7 +28,7 @@
       "publication_date": null,
       "last_checked_at": "2026-12-27",
       "reuse_status": "metadata_and_original_paraphrase_only; reuse_permission_not_independently_verified",
-      "review_note": "Use to identify regional research mandates and the need to match advice to the relevant agro-climatic zone. It is not itself a package of practices."
+      "review_note": "Use this official directory to prioritize Andhra Pradesh zone-specific source collection. Listed research mandates include rice and sugarcane in the Godavari and North Coastal zones; pulses, cotton, millets and oilseeds in the Krishna zone; cotton, rice, jowar, small millets, chickpea and sunflower in the Scarce Rainfall zone; and groundnut, pulses, soil/water management and post-harvest technology in the Southern zone. This is a research-station directory, not a package of practices."
     },
     {
       "id": "tnau-cotton-ipm",
@@ -127,6 +127,34 @@
       "last_checked_at": "2026-12-27",
       "reuse_status": "metadata_and_original_paraphrase_only; reuse_permission_not_independently_verified",
       "review_note": "Use for broad crop establishment and water-management concepts only. The published weekly irrigation interval is region-specific and must not be treated as a universal schedule. Exclude herbicide, fertilizer-dose, and chemical prescriptions from the initial corpus."
+    },
+    {
+      "id": "niphm-field-guide-farmers",
+      "publisher": "National Institute of Plant Health Management (NIPHM), Government of India",
+      "title": "Field Guide for Farmers",
+      "url": "https://niphm.gov.in/Education/Field_Guide_Farmers.pdf",
+      "source_type": "government_plant_health_guidance",
+      "source_region": [
+        "India"
+      ],
+      "publication_date": null,
+      "last_checked_at": "2026-12-27",
+      "reuse_status": "metadata_and_original_paraphrase_only; reuse_permission_not_independently_verified",
+      "review_note": "Use the crop-problem decision aid that recommends consulting plant-protection institutions and taking plant samples. Exclude pesticide selection, spray rates, equipment instructions, and chemical schedules."
+    },
+    {
+      "id": "niphm-rice-ipm-package-2014",
+      "publisher": "National Centre for Integrated Pest Management; Directorate of Plant Protection, Quarantine & Storage; National Institute of Plant Health Management",
+      "title": "Integrated Pest Management Package for Rice",
+      "url": "https://niphm.gov.in/IPMPackages/Rice.pdf",
+      "source_type": "government_ipm_package",
+      "source_region": [
+        "India"
+      ],
+      "publication_date": "2014",
+      "last_checked_at": "2026-12-27",
+      "reuse_status": "metadata_and_original_paraphrase_only; reuse_permission_not_independently_verified",
+      "review_note": "Use the IPM framework, AESA, field scouting, and pest monitoring concepts only. The package is from 2014 and explicitly describes the need for updates; do not ingest pesticide lists, chemical doses, or thresholds as current. Verify decisions against current state and district advisories."
     }
   ]
 }
