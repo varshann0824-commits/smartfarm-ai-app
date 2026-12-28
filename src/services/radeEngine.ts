@@ -2,7 +2,7 @@ import type { AIResponse, LocationInfo } from '@/types';
 import { detectIntent, isCropDiseaseDiagnosticRequest, type Intent, type IntentResult } from './intentDetector';
 import { extractEntities, type ExtractedEntities } from './entityExtractor';
 import { validateFreshness, type FreshnessResult } from './freshnessValidator';
-import { getResponseTemplate, formatEntities, type LanguageCode } from './multilingualResponses';
+import { getResponseTemplate, getYellowingLeavesCopy, formatEntities, type LanguageCode } from './multilingualResponses';
 import { detectLanguage } from './languageDetector';
 import { OFFICIAL_SOURCES, formatLastUpdated } from './sourceMetadata';
 import { fetchMarketPrices, filterPricesByCrop, rankMarketPricesByLocation } from './marketService';
@@ -237,11 +237,28 @@ async function routeCropDisease(
       actions: [{ label: tpl.actions.viewDetails, link: '/crop-health' }],
     };
   }
+  const isInconclusiveYellowing = entities.symptom === 'Yellowing leaves'
+    && health.confidence === 'Low'
+    && health.possibleProblem === 'Unable to determine the specific issue from the information provided';
+  const yellowingCopy = isInconclusiveYellowing ? getYellowingLeavesCopy(lang) : null;
+  const reportedSymptom = (yellowingCopy?.symptom ?? entities.symptom) || health.visibleSymptoms.join(', ') || (lang === 'te'
+    ? 'మీరు వివరించిన లక్షణాలు'
+    : lang === 'hi'
+      ? 'आपके बताए लक्षण'
+      : 'Symptoms as described');
+  const assessment = yellowingCopy?.assessment ?? health.possibleProblem;
+  const possibleCauses = yellowingCopy?.possibleCauses ?? health.possibleCauses.join(', ');
+  const inspectionSteps = yellowingCopy?.inspectionSteps ?? health.whatToDoNow;
   const lines = [
-    lang === 'te' ? `సమస్య: ${health.possibleProblem}` : lang === 'hi' ? `समस्या: ${health.possibleProblem}` : `Problem: ${health.possibleProblem}`,
-    lang === 'te' ? `కారణం: ${health.possibleCauses.join(', ')}` : lang === 'hi' ? `संभावित कारण: ${health.possibleCauses.join(', ')}` : `Possible reason: ${health.possibleCauses.join(', ')}`,
-    lang === 'te' ? 'చేయగలిగినది:' : lang === 'hi' ? 'आप क्या कर सकते हैं:' : 'What you can do:',
-    ...health.whatToDoNow.map((s, i) => `${i + 1}. ${s}`),
+    lang === 'te' ? `మీరు తెలిపిన లక్షణం: ${reportedSymptom}` : lang === 'hi' ? `आपके द्वारा बताया गया लक्षण: ${reportedSymptom}` : `Reported symptom: ${reportedSymptom}`,
+    lang === 'te'
+      ? `AI ప్రాథమిక అంచనా (నిర్ధారణ కాదు): ${assessment}`
+      : lang === 'hi'
+        ? `AI की प्रारंभिक राय (निदान नहीं): ${assessment}`
+        : `AI-assisted preliminary assessment (not a diagnosis): ${assessment}`,
+    lang === 'te' ? `సాధ్యమైన కారణాలు: ${possibleCauses}` : lang === 'hi' ? `संभावित कारण: ${possibleCauses}` : `Possible causes: ${possibleCauses}`,
+    lang === 'te' ? 'తనిఖీ చేయాల్సినవి / ఇప్పుడే చేయగలిగినవి:' : lang === 'hi' ? 'क्या जांचें / अभी क्या करें:' : 'What to inspect / do first:',
+    ...inspectionSteps.map((s, i) => `${i + 1}. ${s}`),
     '',
     tpl.disclaimer.notDiagnosis,
   ];

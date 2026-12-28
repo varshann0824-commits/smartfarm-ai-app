@@ -411,6 +411,10 @@ export function TalkPage() {
             actions: [],
           };
       }
+      const hideDiseaseMetadata = ['CROP_DISEASE', 'PEST_PROBLEM'].includes(radeResult.intent)
+        && (finalResponse.confidence === 'Low'
+          || finalResponse.dataStatus === 'unavailable'
+          || /unable to determine/i.test(finalResponse.text));
       const assistantMsg: ChatMessage = {
         role: 'assistant',
         text: finalResponse.text,
@@ -418,7 +422,7 @@ export function TalkPage() {
         detectedLanguage: responseLanguageForSpeech,
         intent: useAgricultureData ? radeResult.intent : undefined,
         entityChips: useAgricultureData
-          ? formatEntities(selectedLanguage, radeResult.entities)
+          ? formatEntities(selectedLanguage, radeResult.entities, { hideDisease: hideDiseaseMetadata })
           : undefined,
         freshnessLevel: useAgricultureData ? radeResult.freshness?.level : undefined,
       };

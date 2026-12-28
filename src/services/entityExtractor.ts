@@ -2,6 +2,7 @@ export interface ExtractedEntities {
   crop: string | null;
   variety: string | null;
   disease: string | null;
+  symptom: string | null;
   pest: string | null;
   location: string | null;
   district: string | null;
@@ -24,7 +25,7 @@ const CROP_NAMES: Record<string, string> = {
   soybean: 'Soybean', సోయాబీన్: 'Soybean', सोयाबीन: 'Soybean', சோயாபீன்: 'Soybean', ಸೋಯಾಬೀನ್: 'Soybean', സോയാബീൻ: 'Soybean',
   groundnut: 'Groundnut', peanut: 'Groundnut', వేరుశనగ: 'Groundnut', मूंगफली: 'Groundnut', நிலக்கடலை: 'Groundnut', ಕಡಲೆಕಾಯಿ: 'Groundnut', നിലക്കടല: 'Groundnut',
   onion: 'Onion', ఉల్లిపాయ: 'Onion', प्याज: 'Onion', வெங்காயம்: 'Onion', ಈರುಳ್ಳಿ: 'Onion', സവാള: 'Onion',
-  tomato: 'Tomato', టమాట: 'Tomato', टमाटर: 'Tomato', தக்காளி: 'Tomato', ಟೊಮ್ಯಾಟೊ: 'Tomato', തക്കാളി: 'Tomato',
+  tomato: 'Tomato', టమాట: 'Tomato', టమాటా: 'Tomato', टमाटर: 'Tomato', தக்காளி: 'Tomato', ಟೊಮ್ಯಾಟೊ: 'Tomato', തക്കാളி: 'Tomato',
   potato: 'Potato', ఆలుగడ్డ: 'Potato', आलू: 'Potato', உருளைக்கிழங்கு: 'Potato', ಆಲೂಗಡ್ಡೆ: 'Potato', ഉരുളക്കിഴങ്ങ്: 'Potato',
   'pachi mirchi': 'Green Chilli', 'pachimirchi': 'Green Chilli', 'pachi mirap': 'Green Chilli', pachimirap: 'Green Chilli',
   'green chilli': 'Green Chilli', 'green chillies': 'Green Chilli', 'fresh green chilli': 'Green Chilli',
@@ -55,8 +56,6 @@ const CROP_NAMES: Record<string, string> = {
 };
 
 const DISEASE_NAMES: Record<string, string> = {
-  'yellow leaf': 'Yellow Leaf Disease',
-  'yellow leaves': 'Yellow Leaf Disease',
   'leaf spot': 'Leaf Spot',
   'leaf spots': 'Leaf Spot',
   'powdery mildew': 'Powdery Mildew',
@@ -69,24 +68,34 @@ const DISEASE_NAMES: Record<string, string> = {
   'leaf curl': 'Leaf Curl',
   'mold': 'Mold',
   'fungus': 'Fungal Infection',
-  'పసుపు ఆకులు': 'Yellow Leaf Disease',
   'మచ్చలు': 'Leaf Spot',
   'తెగులు': 'Fungal Infection',
   'కుళ్ళు': 'Rot',
-  'पीला पत्ता': 'Yellow Leaf Disease',
   'धब्बे': 'Leaf Spot',
   'फंगस': 'Fungal Infection',
   'सड़ना': 'Rot',
-  'மஞ்சள் இலை': 'Yellow Leaf Disease',
   'புள்ளிகள்': 'Leaf Spot',
   'அழுகல்': 'Rot',
-  'ಹಳದಿ ಎಲೆ': 'Yellow Leaf Disease',
   'ಕಲೆಗಳು': 'Leaf Spot',
   'ಕೊಳೆತ': 'Rot',
-  'മഞ്ഞ ഇല': 'Yellow Leaf Disease',
   'പാടുകൾ': 'Leaf Spot',
   'അഴുകൽ': 'Rot',
 };
+
+const REPORTED_SYMPTOM_PATTERNS: Array<{ pattern: RegExp; label: string }> = [
+  {
+    pattern: /\b(?:yellow(?:ing)?\s+(?:leaves?|leaf)|leaves?\s+(?:are\s+)?(?:turning|becoming)\s+yellow|yellowing\s+of\s+leaves?)\b/i,
+    label: 'Yellowing leaves',
+  },
+  {
+    pattern: /(?:पत्ते|पत्तियां|पत्तियों).{0,24}(?:पीले|पीली|पीला)|(?:पीले|पीली|पीला).{0,24}(?:पत्ते|पत्तियां|पत्तियों)/u,
+    label: 'Yellowing leaves',
+  },
+  {
+    pattern: /(?:ఆకులు|ఆకుల|ఆకు).{0,24}పసుపు|పసుపు.{0,24}(?:ఆకులు|ఆకుల|ఆకు)/u,
+    label: 'Yellowing leaves',
+  },
+];
 
 const PEST_NAMES: Record<string, string> = {
   'aphid': 'Aphid', 'aphids': 'Aphid',
@@ -177,6 +186,7 @@ export function extractEntities(query: string): ExtractedEntities {
   let crop: string | null = null;
   const variety: string | null = null;
   let disease: string | null = null;
+  let symptom: string | null = null;
   let pest: string | null = null;
   let location: string | null = null;
   let district: string | null = null;
@@ -190,9 +200,15 @@ export function extractEntities(query: string): ExtractedEntities {
   let weatherCondition: string | null = null;
 
   // Extract crop
-  for (const [keyword, value] of Object.entries(CROP_NAMES).sort(([left], [right]) => right.length - left.length)) {
-    if (lower.includes(keyword)) {
-      crop = value;
+  const cropMatches = Object.entries(CROP_NAMES)
+    .sort(([left], [right]) => right.length - left.length)
+    .filter(([keyword]) => lower.includes(keyword));
+  const cropMatch = cropMatches.find(([keyword]) => keyword !== 'పసుపు') ?? cropMatches[0];
+  if (cropMatch) crop = cropMatch[1];
+
+  for (const { pattern, label } of REPORTED_SYMPTOM_PATTERNS) {
+    if (pattern.test(lower)) {
+      symptom = label;
       break;
     }
   }
@@ -280,6 +296,7 @@ export function extractEntities(query: string): ExtractedEntities {
     crop,
     variety,
     disease,
+    symptom,
     pest,
     location,
     district,

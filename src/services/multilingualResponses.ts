@@ -4,12 +4,56 @@ import type { FreshnessLevel } from './freshnessValidator';
 
 export type LanguageCode = 'en' | 'te' | 'hi' | 'ta' | 'kn' | 'ml' | 'mr';
 
+export interface YellowingLeavesCopy {
+  symptom: string;
+  assessment: string;
+  possibleCauses: string;
+  inspectionSteps: readonly string[];
+}
+
+const YELLOWING_LEAVES_COPY: Record<'en' | 'hi' | 'te', YellowingLeavesCopy> = {
+  en: {
+    symptom: 'Yellowing leaves',
+    assessment: 'The cause cannot be determined from these symptoms alone.',
+    possibleCauses: 'Yellowing may be related to nutrient imbalance, water stress, drainage problems, pests, or possible disease; symptoms alone do not establish the cause.',
+    inspectionSteps: [
+      'Check whether older or younger leaves are affected first.',
+      'Inspect the undersides of leaves for pests.',
+      'Check soil moisture and drainage.',
+      'Avoid chemical treatment until the cause has been verified.',
+    ],
+  },
+  hi: {
+    symptom: 'पत्तियों का पीला पड़ना',
+    assessment: 'केवल इन लक्षणों के आधार पर कारण निर्धारित नहीं किया जा सकता।',
+    possibleCauses: 'पोषक तत्वों का असंतुलन, पानी का तनाव, जल निकासी की समस्या, कीट या संभावित रोग इसके कारण हो सकते हैं; केवल लक्षणों से कारण की पुष्टि नहीं होती।',
+    inspectionSteps: [
+      'जांचें कि पहले पुरानी पत्तियां पीली हो रही हैं या नई पत्तियां।',
+      'कीटों के लिए पत्तियों की निचली सतह देखें।',
+      'मिट्टी की नमी और जल निकासी जांचें।',
+      'कारण की पुष्टि होने से पहले रासायनिक उपचार न करें।',
+    ],
+  },
+  te: {
+    symptom: 'ఆకులు పసుపు రంగులోకి మారడం',
+    assessment: 'ఈ లక్షణాల ఆధారంగా మాత్రమే కారణాన్ని నిర్ధారించలేము.',
+    possibleCauses: 'పోషకాల అసమతుల్యత, నీటి ఒత్తిడి, నీరు సరిగా బయటకు పోకపోవడం, పురుగులు లేదా సాధ్యమైన వ్యాధి కారణాలు కావచ్చు; లక్షణాల ఆధారంగా మాత్రమే కారణాన్ని నిర్ధారించలేము.',
+    inspectionSteps: [
+      'ముందుగా పాత ఆకులా లేదా కొత్త ఆకులా పసుపు రంగులోకి మారుతున్నాయో చూడండి.',
+      'పురుగుల కోసం ఆకుల అడుగు భాగాన్ని పరిశీలించండి.',
+      'నేల తేమను, నీరు బయటకు వెళ్లే విధానాన్ని తనిఖీ చేయండి.',
+      'కారణం నిర్ధారించకముందు రసాయన చికిత్స చేయవద్దు.',
+    ],
+  },
+};
+
 interface ResponseTemplate {
   greeting: string;
   intentLabels: Record<Intent, string>;
   entityLabels: {
     crop: string;
     disease: string;
+    symptom: string;
     pest: string;
     location: string;
     district: string;
@@ -67,7 +111,8 @@ const TEMPLATES: Record<LanguageCode, ResponseTemplate> = {
     },
     entityLabels: {
       crop: 'Crop',
-      disease: 'Disease',
+      disease: 'Reported disease',
+      symptom: 'Reported symptom',
       pest: 'Pest',
       location: 'Location',
       district: 'District',
@@ -123,7 +168,8 @@ const TEMPLATES: Record<LanguageCode, ResponseTemplate> = {
     },
     entityLabels: {
       crop: 'పంట',
-      disease: 'వ్యాధి',
+      disease: 'తెలిపిన వ్యాధి',
+      symptom: 'తెలిపిన లక్షణం',
       pest: 'పురుగు',
       location: 'ప్రాంతం',
       district: 'జిల్లా',
@@ -179,7 +225,8 @@ const TEMPLATES: Record<LanguageCode, ResponseTemplate> = {
     },
     entityLabels: {
       crop: 'फसल',
-      disease: 'रोग',
+      disease: 'बताई गई बीमारी',
+      symptom: 'बताया गया लक्षण',
       pest: 'कीट',
       location: 'स्थान',
       district: 'ज़िला',
@@ -235,7 +282,8 @@ const TEMPLATES: Record<LanguageCode, ResponseTemplate> = {
     },
     entityLabels: {
       crop: 'பயிர்',
-      disease: 'நோய்',
+      disease: 'தெரிவிக்கப்பட்ட நோய்',
+      symptom: 'தெரிவிக்கப்பட்ட அறிகுறி',
       pest: 'பூச்சி',
       location: 'இடம்',
       district: 'மாவட்டம்',
@@ -291,7 +339,8 @@ const TEMPLATES: Record<LanguageCode, ResponseTemplate> = {
     },
     entityLabels: {
       crop: 'ಬೆಳೆ',
-      disease: 'ರೋಗ',
+      disease: 'ತಿಳಿಸಿದ ರೋಗ',
+      symptom: 'ತಿಳಿಸಿದ ಲಕ್ಷಣ',
       pest: 'ಕೀಟ',
       location: 'ಸ್ಥಳ',
       district: 'ಜಿಲ್ಲೆ',
@@ -347,7 +396,8 @@ const TEMPLATES: Record<LanguageCode, ResponseTemplate> = {
     },
     entityLabels: {
       crop: 'വിള',
-      disease: 'രോഗം',
+      disease: 'അറിയിച്ച രോഗം',
+      symptom: 'അറിയിച്ച ലക്ഷണം',
       pest: 'പ്രാണി',
       location: 'സ്ഥലം',
       district: 'ജില്ല',
@@ -403,7 +453,8 @@ const TEMPLATES: Record<LanguageCode, ResponseTemplate> = {
     },
     entityLabels: {
       crop: 'पीक',
-      disease: 'रोग',
+      disease: 'नोंदवलेला रोग',
+      symptom: 'नोंदवलेले लक्षण',
       pest: 'कीड',
       location: 'स्थान',
       district: 'जिल्हा',
@@ -446,6 +497,10 @@ export function getResponseTemplate(lang: string): ResponseTemplate {
   return TEMPLATES[code];
 }
 
+export function getYellowingLeavesCopy(lang: string): YellowingLeavesCopy {
+  return YELLOWING_LEAVES_COPY[lang === 'hi' || lang === 'te' ? lang : 'en'];
+}
+
 export function formatFreshnessLabel(lang: string, level: FreshnessLevel): string {
   const tpl = getResponseTemplate(lang);
   return tpl.freshness[level];
@@ -461,11 +516,21 @@ export function formatEntityLabel(lang: string, entity: keyof ResponseTemplate['
   return tpl.entityLabels[entity];
 }
 
-export function formatEntities(lang: string, entities: ExtractedEntities): string[] {
+export function formatEntities(
+  lang: string,
+  entities: ExtractedEntities,
+  options: { hideDisease?: boolean } = {},
+): string[] {
   const tpl = getResponseTemplate(lang);
   const chips: string[] = [];
   if (entities.crop) chips.push(`${tpl.entityLabels.crop}: ${entities.crop}`);
-  if (entities.disease) chips.push(`${tpl.entityLabels.disease}: ${entities.disease}`);
+  if (entities.symptom) {
+    const symptom = entities.symptom === 'Yellowing leaves'
+      ? getYellowingLeavesCopy(lang).symptom
+      : entities.symptom;
+    chips.push(`${tpl.entityLabels.symptom}: ${symptom}`);
+  }
+  if (entities.disease && !options.hideDisease) chips.push(`${tpl.entityLabels.disease}: ${entities.disease}`);
   if (entities.pest) chips.push(`${tpl.entityLabels.pest}: ${entities.pest}`);
   if (entities.district) chips.push(`${tpl.entityLabels.district}: ${entities.district}`);
   if (entities.state) chips.push(`${tpl.entityLabels.state}: ${entities.state}`);

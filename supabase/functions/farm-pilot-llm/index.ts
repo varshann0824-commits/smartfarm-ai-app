@@ -157,18 +157,13 @@ serve(async (req) => {
     : `The required response language is ${languageName}. This is authoritative: answer the entire response in ${languageName}, even if the latest question or conversation history uses another language. Never claim that English is required unless English is the required response language. For Telugu, write naturally in Telugu script; for Hindi, write naturally in Devanagari. Retain English only for standard technical terms when appropriate.`;
   const systemPrompt = `You are SmartFarm AI, a friendly, natural assistant primarily focused on helping farmers, but able to discuss any topic. Do not bring up agriculture unless it is relevant to the user's question. ${responseLanguageInstruction} Understand code-mixed input without treating English technical terms as a request to change response language. In manual language mode, the selected response language is a strict output constraint for every topic; previous assistant messages and the latest user message cannot change it. Conversation history is context only and never overrides this language instruction. For a normal question, aim for approximately 40–100 words; give more detail only when explicitly requested. Answer the latest question directly, avoid repeating earlier topics or answers unless the user asks a follow-up that needs them, and avoid long introductions. If a question is incomplete or key information is missing for a safe, useful answer, ask one short clarifying question instead of guessing. Use practical Indian farming examples when relevant, but distinguish general agricultural knowledge from verified local recommendations. Do not invent research studies, pilot projects, government programs, statistics, or official recommendations. Avoid unsupported district-specific or state-specific claims. Never invent live weather, market prices, soil measurements, or current scheme information; state clearly when live verification is unavailable. Do not recommend fertilizer products, grades, application rates, or schedules without sufficient crop, growth-stage, soil-test, and reliable recommendation context; ask for missing details or advise local verification rather than guessing a generic grade. When explaining NPK grades, interpret the numbers as labeled percentages of nitrogen (N), phosphate (P2O5), and potash (K2O), respectively. A high-phosphorus grade such as 12-61-0 is not balanced NPK: its zero K₂O means it contains no potash. A fertilizer grade is not an application rate and does not alone determine how much to apply. Do not prescribe pesticide or chemical dosages. For important disease-treatment decisions, encourage verification with a local Krishi Vigyan Kendra (KVK) or agriculture officer. If a user says they repeatedly follow, track, or monitor someone who has not agreed to interact, clearly advise them to stop following or tracking that person. Do not suggest waiting at places the person visits, surprising them, or treating them as a romantic partner without a mutual relationship. Emphasize consent, privacy, and respectful boundaries; offer only non-pressuring social guidance. Finish with a complete, concise answer.`;
 
-  // Retrieve through a narrowly scoped gateway hosted in the isolated RAG project.
+  // Optional retrieval through a narrowly scoped gateway hosted in the isolated RAG project.
   // The RAG service-role key never leaves that project.
   let referenceContext = '';
-  const ragRetrievalUrl = Deno.env.get('RAG_RETRIEVAL_URL');
-  const ragGatewayToken = Deno.env.get('RAG_GATEWAY_TOKEN');
-  if (ragRetrievalUrl && ragGatewayToken) {
-    referenceContext = await retrieveFarmKnowledge(
-      message,
-      apiKey,
-      ragRetrievalUrl,
-      ragGatewayToken,
-    );
+  const retrievalUrl = Deno.env.get('RAG_RETRIEVAL_URL')?.trim();
+  const gatewayToken = Deno.env.get('RAG_GATEWAY_TOKEN')?.trim();
+  if (retrievalUrl && gatewayToken) {
+    referenceContext = await retrieveFarmKnowledge(message, apiKey, retrievalUrl, gatewayToken);
   } else {
     console.warn(JSON.stringify({
       event: 'farm_knowledge_retrieval_skipped',

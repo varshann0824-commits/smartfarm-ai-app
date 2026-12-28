@@ -13,6 +13,12 @@ export interface CropHealthAnalysis {
 // This is a rule-based analysis system that looks at symptoms described
 // by the farmer and cross-references with known agricultural patterns.
 // It is NOT a medical diagnostic system and should never claim 100% certainty.
+function hasYellowingLeaves(symptoms: string): boolean {
+  return /\b(?:yellow(?:ing)?\s+(?:leaves?|leaf)|leaves?\s+(?:are\s+)?(?:turning|becoming)\s+yellow|yellowing\s+of\s+leaves?)\b/i.test(symptoms)
+    || /(?:पत्ते|पत्तियां|पत्तियों).{0,24}(?:पीले|पीली|पीला)|(?:पीले|पीली|पीला).{0,24}(?:पत्ते|पत्तियां|पत्तियों)/u.test(symptoms)
+    || /(?:ఆకులు|ఆకుల|ఆకు).{0,24}పసుపు|పసుపు.{0,24}(?:ఆకులు|ఆకుల|ఆకు)/u.test(symptoms);
+}
+
 export function analyzeCropHealth(
   crop: string,
   symptoms: string,
@@ -62,20 +68,30 @@ export function analyzeCropHealth(
   let severity = 'Unknown';
 
   // Nutrient deficiency indicators
-  if (symptomsLower.includes('yellow') && symptomsLower.includes('leaf')) {
+  if (hasYellowingLeaves(symptomsLower)) {
+    visibleSymptoms.push('Yellowing leaves');
     if (symptomsLower.includes('young') || symptomsLower.includes('top')) {
       possibleProblem = 'Possible Sulphur or Iron deficiency';
       possibleCauses.push('Sulphur deficiency (affects younger leaves first)', 'Iron deficiency (common in alkaline soils)');
-    } else {
+      whatToDoNow.push('Consider soil testing to confirm nutrient status', 'Apply appropriate fertilizer only after confirming deficiency');
+      confidence = 'Medium';
+      severity = 'Moderate';
+    } else if (symptomsLower.includes('older') || symptomsLower.includes('bottom')) {
       possibleProblem = 'Possible Nitrogen deficiency';
-      possibleCauses.push('Nitrogen deficiency (affects older leaves first)');
+      possibleCauses.push('Nitrogen deficiency (often affects older leaves first)');
+      whatToDoNow.push('Consider soil testing to confirm nutrient status', 'Apply appropriate fertilizer only after confirming deficiency');
+      confidence = 'Medium';
+      severity = 'Moderate';
+    } else {
+      possibleCauses.push('Yellowing may relate to nutrient balance, water or drainage, pests, or disease; symptoms alone do not establish the cause.');
+      whatToDoNow.push(
+        'Check whether older or younger leaves are affected first and whether yellowing is uniform or patchy',
+        'Inspect leaf undersides and nearby plants for pests or spreading spots',
+        'Check soil moisture and drainage; avoid applying fertilizer or pesticide until the cause is verified',
+      );
+      prevention.push('Use a soil test before changing fertilizer practices');
+      monitor.push('Whether yellowing spreads or appears on new leaves');
     }
-    visibleSymptoms.push('Yellowing of leaves');
-    whatToDoNow.push('Consider soil testing to confirm nutrient status', 'Apply appropriate fertilizer only after confirming deficiency');
-    prevention.push('Regular soil testing every 2-3 years', 'Balanced fertilizer application based on soil test results');
-    monitor.push('Leaf color changes over the next 7-10 days', 'New growth after fertilizer application');
-    confidence = 'Medium';
-    severity = 'Moderate';
   }
 
   // Fungal disease indicators
@@ -192,7 +208,7 @@ export function analyzeCropHealth(
   if (!possibleProblem) {
     possibleProblem = 'Unable to determine the specific issue from the information provided';
     possibleCauses.push('The symptoms described could be due to multiple factors. More information is needed.');
-    visibleSymptoms.push('Symptoms as described by the farmer');
+    if (visibleSymptoms.length === 0) visibleSymptoms.push('Symptoms as described by the farmer');
     whatToDoNow.push('Please consult your nearest KVK or agriculture officer for an expert field diagnosis', 'Take clear photos of the affected plants for expert review');
     prevention.push('Regular field monitoring', 'Maintain proper crop management practices');
     monitor.push('Any changes in symptoms over the next few days', 'Spread to other plants in the field');

@@ -46,8 +46,8 @@ export function isAllChilliPriceFollowUp(
 
 const DISEASE_TOPIC_PATTERN = /\b(?:disease|diseases|infection|infections|crop disease|crop diseases|plant disease|plant diseases|వ్యాధి|తెగులు|बीमारी|रोग)\b/i;
 const DISEASE_EDUCATION_PATTERN = /\b(?:how|why|what|explain|limitations?|precautions?|prevent(?:ion|ing)?|avoid|accuracy|accurate|reliable|detection|detect(?:ing)?|prediction|predict(?:ing)?|apps?|works?)\b|ఎలా|ఎందుకు|ఏమిటి|వివరించ|నివారణ|ఖచ్చితత్వం|कैसे|क्यों|क्या|समझाइए|रोकथाम|सटीकता/i;
-const DISEASE_SYMPTOM_PATTERN = /\b(?:spots?|yellow(?:ing)?|brown|wilt(?:ing)?|rot(?:ting)?|blight|rust|mildew|mold|fungus|curl(?:ing)?|dry(?:ing)?|dying|holes?|lesions?)\b/i;
-const PLANT_REFERENCE_PATTERN = /\b(?:crop|plant|leaf|leaves|rice|paddy|tomato|wheat|maize|corn|cotton|groundnut|chilli|chili|potato|grape|mango|banana)\b/i;
+const DISEASE_SYMPTOM_PATTERN = /\b(?:spots?|yellow(?:ing)?|brown|wilt(?:ing)?|rot(?:ting)?|blight|rust|mildew|mold|fungus|curl(?:ing)?|dry(?:ing)?|dying|holes?|lesions?)\b|(?:पीले|पीली|पीला).{0,24}(?:पत्ते|पत्तियां|पत्तियों)|(?:पत्ते|पत्तियां|पत्तियों).{0,24}(?:पीले|पीली|पीला)|(?:ఆకులు|ఆకుల|ఆకు).{0,24}పసుపు|పసుపు.{0,24}(?:ఆకులు|ఆకుల|ఆకు)/iu;
+const PLANT_REFERENCE_PATTERN = /\b(?:crop|plant|leaf|leaves|rice|paddy|tomato|wheat|maize|corn|cotton|groundnut|chilli|chili|potato|grape|mango|banana)\b|टमाटर|पत्ते|पत्तियां|पत्तियों|టమాట|మొక్క|ఆకులు|ఆకుల|ఆకు/iu;
 const PERSONAL_REFERENCE_PATTERN = /\b(?:my|our|this|these|the)\b/i;
 const IMAGE_REFERENCE_PATTERN = /\b(?:image|photo|picture|plant image|crop image)\b/i;
 const CROP_RECOMMENDATION_REQUEST_PATTERN = /\b(?:recommend|suggest)\b.{0,40}\b(?:crop|crops|plant|plants)\b|\b(?:crop|crops)\b.{0,40}\b(?:recommend|suggest)\b|\b(?:best|suitable|good)\s+(?:crop|crops)\b|\b(?:what|which)\s+(?:crop|crops)\s+(?:should|can|could)\s+(?:i|we|farmers)\s+(?:grow|plant|cultivate|sow)\b|\bwhat\s+(?:should|can|could)\s+(?:i|we)\s+(?:grow|plant|cultivate|sow)\b|\bwhat\s+to\s+(?:grow|plant|cultivate|sow)\b/i;
@@ -275,10 +275,12 @@ export function isCropDiseaseDiagnosticRequest(query: string): boolean {
   const hasPersonalSymptoms = PERSONAL_REFERENCE_PATTERN.test(lower)
     && PLANT_REFERENCE_PATTERN.test(lower)
     && DISEASE_SYMPTOM_PATTERN.test(lower);
+  const hasPlantSymptoms = PLANT_REFERENCE_PATTERN.test(lower)
+    && DISEASE_SYMPTOM_PATTERN.test(lower);
   const hasExplicitDiagnosis = /\bdiagnos(?:e|ing)\b/i.test(lower);
   const hasImageDiagnosis = IMAGE_REFERENCE_PATTERN.test(lower)
     && /\b(?:diagnos(?:e|ing)|identify|what disease|which disease|what is wrong)\b/i.test(lower);
   const asksToIdentifySpecificDisease = /\b(?:what|which) disease\b.{0,50}\b(?:this|it|my|our|plant|crop|rice|tomato)\b/i.test(lower);
 
-  return hasPersonalSymptoms || hasExplicitDiagnosis || hasImageDiagnosis || asksToIdentifySpecificDisease;
+  return hasPersonalSymptoms || hasPlantSymptoms || hasExplicitDiagnosis || hasImageDiagnosis || asksToIdentifySpecificDisease;
 }

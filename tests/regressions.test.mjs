@@ -38,6 +38,16 @@ async function loadTypeScriptModule(path, dependencies = {}, globals = {}) {
 const languageDetector = await loadTypeScriptModule('src/services/languageDetector.ts');
 const entityExtractor = await loadTypeScriptModule('src/services/entityExtractor.ts');
 const intentDetector = await loadTypeScriptModule('src/services/intentDetector.ts');
+const multilingualResponses = await loadTypeScriptModule('src/services/multilingualResponses.ts');
+const cropHealthService = await loadTypeScriptModule('src/services/cropHealthService.ts', {
+  './sourceMetadata': {
+    OFFICIAL_SOURCES: {
+      ICAR: { name: 'ICAR', url: 'https://icar.org.in' },
+      KISAN_SARATHI: { name: 'Kisan Sarathi', url: 'https://mkisan.gov.in' },
+    },
+    formatLastUpdated: () => 'now',
+  },
+});
 const rbkFinderService = await loadTypeScriptModule('src/services/rbkFinderService.ts');
 const marketService = await loadTypeScriptModule('src/services/marketService.ts', {
   './sourceMetadata': {
@@ -46,9 +56,39 @@ const marketService = await loadTypeScriptModule('src/services/marketService.ts'
   },
 });
 
+async function loadTestRadeEngine() {
+  return loadTypeScriptModule('src/services/radeEngine.ts', {
+    './intentDetector': intentDetector,
+    './entityExtractor': entityExtractor,
+    './freshnessValidator': { validateFreshness: () => ({ warning: null, level: 'FRESH' }) },
+    './multilingualResponses': multilingualResponses,
+    './languageDetector': languageDetector,
+    './sourceMetadata': {
+      OFFICIAL_SOURCES: {
+        ICAR: { name: 'ICAR', url: 'https://icar.org.in' },
+        KISAN_SARATHI: { name: 'Kisan Sarathi', url: 'https://mkisan.gov.in' },
+        AGMARKNET: { name: 'AGMARKNET', url: 'https://data.gov.in' },
+      },
+      formatLastUpdated: () => 'now',
+    },
+    './marketService': {},
+    './weatherService': {},
+    './schemeService': {},
+    './sellCropService': {},
+    './cropHealthService': cropHealthService,
+    './cropRecommendationService': {},
+    './agricultureKnowledgeService': { getAgricultureKnowledge: () => null },
+    './rbkFinderService': {},
+  });
+}
+
 test('manual response language overrides the question language', () => {
   assert.equal(languageDetector.resolveResponseLanguage('te', 'selected', 'Explain this in English.'), 'te');
   assert.equal(languageDetector.resolveResponseLanguage('hi', 'selected', 'వాతావరణం ఎలా ఉంది?'), 'hi');
+  assert.equal(
+    languageDetector.resolveResponseLanguage('en', 'selected', 'నా టమాటా మొక్కల ఆకులు పసుపు రంగులోకి మారుతున్నాయి.'),
+    'en',
+  );
 });
 
 test('Auto uses the latest question language or Saaras detected voice language', () => {
@@ -57,6 +97,121 @@ test('Auto uses the latest question language or Saaras detected voice language',
   assert.equal(languageDetector.resolveResponseLanguage('en', 'auto', 'नमस्ते, मौसम कैसा है?'), 'hi');
   assert.equal(languageDetector.resolveResponseLanguage('te', 'auto', 'How is the weather?', 'en-IN'), 'en');
   assert.equal(languageDetector.resolveResponseLanguage('en', 'auto', 'Pachimirchi rate entha?'), 'te');
+  assert.equal(
+    languageDetector.resolveResponseLanguage('en', 'auto', 'నా టమాటా మొక్కల ఆకులు పసుపు రంగులోకి మారుతున్నాయి.'),
+    'te',
+  );
+  assert.equal(
+    languageDetector.resolveResponseLanguage('en', 'auto', 'टमाटर के पत्ते पीले हो रहे हैं।'),
+    'hi',
+  );
+});
+
+test('multilingual tomato yellow-leaf reports route safely with crop and symptom metadata', async () => {
+  const radeEngine = await loadTestRadeEngine();
+  const cases = [
+    {
+      language: 'en',
+      query: 'Tomato leaves turning yellow.',
+      detectedLanguage: 'en',
+    },
+    {
+      language: 'en',
+      query: 'My tomato plants have yellow leaves. What should I check first?',
+      detectedLanguage: 'en',
+    },
+    {
+      language: 'hi',
+      query: 'टमाटर के पत्ते पीले हो रहे हैं।',
+      detectedLanguage: 'hi',
+      localizedSymptom: 'पत्तियों का पीला पड़ना',
+      localizedAssessment: 'केवल इन लक्षणों के आधार पर कारण निर्धारित नहीं किया जा सकता।',
+      localizedCauseTerms: ['पोषक तत्वों का असंतुलन', 'पानी का तनाव', 'जल निकासी की समस्या', 'कीट', 'संभावित रोग'],
+      localizedChecks: ['पुरानी पत्तियां', 'पत्तियों की निचली सतह', 'मिट्टी की नमी', 'रासायनिक उपचार न करें'],
+    },
+    {
+      language: 'te',
+      query: 'నా టమాటా మొక్కల ఆకులు పసుపు రంగులోకి మారుతున్నాయి. ముందుగా ఏమి తనిఖీ చేయాలి?',
+      detectedLanguage: 'te',
+      localizedSymptom: 'ఆకులు పసుపు రంగులోకి మారడం',
+      localizedAssessment: 'ఈ లక్షణాల ఆధారంగా మాత్రమే కారణాన్ని నిర్ధారించలేము.',
+      localizedCauseTerms: ['పోషకాల అసమతుల్యత', 'నీటి ఒత్తిడి', 'నీరు సరిగా బయటకు పోకపోవడం', 'పురుగులు', 'సాధ్యమైన వ్యాధి'],
+      localizedChecks: ['పాత ఆకులా లేదా కొత్త ఆకులా', 'ఆకుల అడుగు భాగాన్ని', 'నేల తేమను', 'రసాయన చికిత్స చేయవద్దు'],
+    },
+  ];
+
+  for (const { language, query, detectedLanguage, localizedSymptom, localizedAssessment, localizedCauseTerms, localizedChecks } of cases) {
+    const entities = entityExtractor.extractEntities(query);
+    const intent = intentDetector.detectIntent(query);
+    const autoLanguage = languageDetector.resolveResponseLanguage('en', 'auto', query);
+    const result = await radeEngine.processWithRADE(query, {
+      location: null,
+      language: autoLanguage,
+      demoMode: false,
+    });
+
+    assert.equal(autoLanguage, detectedLanguage, query);
+    assert.equal(intent.intent, 'CROP_DISEASE', query);
+    assert.equal(intentDetector.isCropDiseaseDiagnosticRequest(query), true, query);
+    assert.equal(result.intent, 'CROP_DISEASE', query);
+    assert.equal(entities.crop, 'Tomato', query);
+    assert.equal(entities.symptom, 'Yellowing leaves', query);
+    assert.equal(entities.disease, null, query);
+    assert.equal(result.response.confidence, 'Low', query);
+    assert.equal(result.response.dataStatus, 'low', query);
+    assert.ok(result.response.text.includes(localizedSymptom ?? 'Yellowing leaves'), query);
+    assert.ok(result.response.text.includes(localizedAssessment ?? 'cause cannot be determined'), query);
+    assert.match(result.response.text, /not a diagnosis|నిర్ధారణ కాదు|निदान नहीं/i, query);
+    if (localizedCauseTerms) {
+      for (const cause of localizedCauseTerms) assert.ok(result.response.text.includes(cause), `${query}: ${cause}`);
+    }
+    if (localizedChecks) {
+      for (const instruction of localizedChecks) assert.ok(result.response.text.includes(instruction), `${query}: ${instruction}`);
+      assert.doesNotMatch(result.response.text, /Check whether older or younger leaves|Inspect the undersides of leaves|Check soil moisture and drainage|Avoid chemical treatment/i, query);
+    } else {
+      assert.match(result.response.text, /Check whether older or younger leaves|Inspect the undersides of leaves/, query);
+    }
+    assert.ok(
+      result.response.text.includes(multilingualResponses.getResponseTemplate(language).disclaimer.verifyWithOfficer),
+      query,
+    );
+
+    const chips = multilingualResponses.formatEntities(language, entities, { hideDisease: true });
+    assert.ok(chips.some((chip) => chip.endsWith(`: ${localizedSymptom ?? 'Yellowing leaves'}`)), query);
+    assert.ok(chips.every((chip) => !/Disease|వ్యాధి|बीमारी|रोग/.test(chip)), query);
+  }
+});
+
+test('Telugu turmeric remains distinct from yellowing leaves in another crop', () => {
+  assert.equal(entityExtractor.extractEntities('పసుపు పంట గురించి చెప్పండి').crop, 'Turmeric');
+  assert.equal(entityExtractor.extractEntities('నేను పసుపు సాగు చేస్తున్నాను').crop, 'Turmeric');
+
+  const tomato = entityExtractor.extractEntities(
+    'నా టమాటా మొక్కల ఆకులు పసుపు రంగులోకి మారుతున్నాయి.',
+  );
+  assert.equal(tomato.crop, 'Tomato');
+  assert.equal(tomato.symptom, 'Yellowing leaves');
+  assert.notEqual(tomato.crop, 'Turmeric');
+});
+
+test('yellow-leaf symptoms are reported as symptoms, never confirmed disease metadata', async () => {
+  const query = 'My tomato plants have yellow leaves. What should I check first?';
+  const entities = entityExtractor.extractEntities(query);
+  const formatted = multilingualResponses.formatEntities('en', entities, { hideDisease: true });
+  const radeEngine = await loadTestRadeEngine();
+  const result = await radeEngine.processWithRADE(query, {
+    location: null,
+    language: 'en',
+    demoMode: false,
+  });
+
+  assert.equal(entities.symptom, 'Yellowing leaves');
+  assert.equal(entities.disease, null);
+  assert.ok(formatted.includes('Reported symptom: Yellowing leaves'));
+  assert.ok(formatted.every((chip) => !chip.startsWith('Reported disease:')));
+  assert.doesNotMatch(result.response.text, /Yellow Leaf Disease/);
+  assert.match(result.response.text, /cause cannot be determined from these symptoms alone/i);
+  assert.match(result.response.text, /AI-assisted preliminary assessment \(not a diagnosis\)/);
 });
 
 test('crop extraction distinguishes green, dry, red, and unspecified chilli', () => {
