@@ -92,28 +92,19 @@ export function getBackdropVariant(pathname: string): BackdropVariant | null {
  */
 export function BackdropSwitcher() {
   const location = useLocation();
-  const variant = getBackdropVariant(location.pathname);
-  const veil = location.pathname === '/talk' ? 0.62 : 0.32;
-  if (variant === null) return null;
+  if (SELF_BACKED.includes(location.pathname)) return null;
 
+  // Keep working pages calm and readable: no full-screen farming photo
+  // behind cards, forms, charts or the site footer.
   return (
-    <div className="fixed inset-0 z-0 pointer-events-none" aria-hidden="true">
-      <AnimatePresence mode="sync" presenceAffectsLayout={false}>
-        <motion.div
-          key={variant}
-          className="absolute inset-0 overflow-hidden"
-          initial={{ opacity: 0 }}
-          animate={{ opacity: 1 }}
-          exit={{ opacity: 0 }}
-          transition={{ duration: 0.8, ease: 'easeInOut' }}
-        >
-          <BackdropScene variant={variant} veil={veil} />
-          {/* top & bottom soft shading keeps headings/footers readable */}
-          <div className="absolute inset-x-0 top-0 h-28 bg-gradient-to-b from-stone-50/0 to-stone-50/55" />
-          <div className="absolute inset-x-0 bottom-0 h-24 bg-gradient-to-t from-stone-50/0 to-stone-50/45" />
-        </motion.div>
-      </AnimatePresence>
-    </div>
+    <div
+      className="pointer-events-none fixed inset-0 z-0 bg-[#f6f8f5]"
+      aria-hidden="true"
+      style={{
+        backgroundImage:
+          'radial-gradient(ellipse at 12% 0%, rgba(187, 247, 208, 0.24), transparent 42%), radial-gradient(ellipse at 92% 100%, rgba(209, 250, 229, 0.18), transparent 38%)',
+      }}
+    />
   );
 }
 
