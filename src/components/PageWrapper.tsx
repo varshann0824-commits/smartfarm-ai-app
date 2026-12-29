@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react';
-import { motion } from 'framer-motion';
+import { motion, useReducedMotion } from 'framer-motion';
 import { useNavigate, useLocation } from 'react-router-dom';
 import { ArrowLeft, Mic } from 'lucide-react';
 import { useApp } from '@/context/AppContext';
@@ -29,6 +29,7 @@ export function PageWrapper({
   const { t } = useApp();
   const navigate = useNavigate();
   const location = useLocation();
+  const reduceMotion = useReducedMotion();
 
   const handleBack = () => {
     if (window.history.length > 1 && location.key !== 'default') {
@@ -70,9 +71,9 @@ export function PageWrapper({
         {/* Page transition — subtle fade + rise on every route change */}
         <motion.div
           key={location.pathname}
-          initial={{ opacity: 0, y: 12 }}
+          initial={reduceMotion ? false : { opacity: 0, y: 8 }}
           animate={{ opacity: 1, y: 0 }}
-          transition={PAGE_TRANSITION}
+          transition={reduceMotion ? { duration: 0 } : PAGE_TRANSITION}
         >
           {children}
         </motion.div>
