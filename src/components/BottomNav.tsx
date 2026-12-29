@@ -38,10 +38,8 @@ export function BottomNav() {
               const active = item.to === '/more'
                 ? MORE_ROUTES.includes(location.pathname)
                 : isActive;
-              return `relative flex min-h-12 min-w-0 flex-1 flex-col items-center justify-center gap-1 rounded-xl px-1 text-xs transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-green-700 ${
-                item.featured
-                  ? 'font-semibold text-green-800'
-                  : active ? 'font-semibold text-green-800' : 'font-medium text-stone-500 hover:text-stone-800'
+              return `group relative flex min-h-14 min-w-0 flex-1 flex-col items-center justify-center gap-1 rounded-xl px-1 text-xs transition-[color,transform] duration-150 active:scale-[0.97] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-green-700 ${
+                active ? 'font-semibold text-green-900' : 'font-medium text-stone-500 hover:text-stone-800'
               }`;
             }}
           >
@@ -51,15 +49,15 @@ export function BottomNav() {
                 : isActive;
               return (
                 <>
-                  <span className={`flex h-8 w-8 items-center justify-center rounded-xl transition-colors ${
-                    item.featured
+                  <span className={`flex h-8 w-8 items-center justify-center rounded-xl transition-colors duration-150 ${
+                    active
                       ? 'bg-green-700 text-white shadow-sm'
-                      : active ? 'bg-green-50 text-green-800' : 'text-current'
+                      : item.featured ? 'bg-green-50 text-green-800' : 'text-current group-hover:bg-stone-100'
                   }`}>
                     <item.icon className="h-[18px] w-[18px]" aria-hidden="true" />
                   </span>
                   <span className="max-w-full truncate">{item.label}</span>
-                  {active && !item.featured && <span className="absolute bottom-0 h-0.5 w-5 rounded-full bg-green-700" />}
+                  {active && <span className="absolute top-0 h-0.5 w-6 rounded-full bg-green-700" aria-hidden="true" />}
                 </>
               );
             }}
