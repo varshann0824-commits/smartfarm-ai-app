@@ -1,5 +1,4 @@
 import { motion, useReducedMotion } from 'framer-motion';
-import { useState } from 'react';
 import { MapPin, RefreshCw, Sparkles, Droplets, Wind, Sprout, CalendarDays, Bell, UserRound } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import { useApp } from '@/context/AppContext';
@@ -21,7 +20,6 @@ function greetingForHour(): string {
 export function DashboardHero({ weather, loading }: { weather: WeatherData | null; loading: boolean }) {
   const { location: userLocation, demoMode, farmerDetails, detectLocation, isDetectingLocation, locationError, t } = useApp();
   const reduce = useReducedMotion();
-  const [bgLoaded, setBgLoaded] = useState(false);
   const locationText = [userLocation.city, userLocation.district, userLocation.state].filter(Boolean).join(', ');
   const season = isKharifSeason() ? 'Kharif' : 'Rabi';
   const today = new Date().toLocaleDateString('en-IN', { weekday: 'long', day: 'numeric', month: 'long' });
@@ -34,34 +32,15 @@ export function DashboardHero({ weather, loading }: { weather: WeatherData | nul
       className="relative overflow-hidden rounded-3xl shadow-hero text-white"
       style={{ background: '#17251d' }}
     >
-      {/* Sharp realistic Indian farm photography — high-resolution, never
-          blurred; readability comes from the gradient overlay below. */}
-      <div aria-hidden="true" className="absolute inset-0 overflow-hidden">
-        <img
-          src={`${import.meta.env.BASE_URL}assets/cinematic/field.jpg`}
-          alt=""
-          draggable={false}
-          onLoad={() => setBgLoaded(true)}
-          onError={() => setBgLoaded(true)}
-          className="absolute inset-0 h-full w-full object-cover"
-          style={{
-            opacity: bgLoaded ? 1 : 0,
-            transition: 'opacity 0.9s ease',
-            transform: 'scale(1.06)',
-          }}
-        />
-        <div
-          className="absolute inset-0"
-          style={{
-            background:
-              'linear-gradient(120deg, rgba(10,18,13,0.88) 0%, rgba(10,18,13,0.62) 46%, rgba(10,18,13,0.28) 100%)',
-          }}
-        />
-        <div
-          className="absolute inset-x-0 bottom-0 h-2/3"
-          style={{ background: 'linear-gradient(180deg, rgba(10,18,13,0) 0%, rgba(10,18,13,0.45) 100%)' }}
-        />
-      </div>
+      {/* Clean, image-free dashboard hero. Soft gradients keep the content readable. */}
+      <div
+        aria-hidden="true"
+        className="pointer-events-none absolute inset-0"
+        style={{
+          background:
+            'radial-gradient(ellipse at 88% 8%, rgba(163,230,53,0.20), transparent 34%), radial-gradient(ellipse at 8% 100%, rgba(20,184,166,0.16), transparent 42%), linear-gradient(120deg, #102b20 0%, #164e35 58%, #115e59 100%)',
+        }}
+      />
       <HeroContent
         weather={weather}
         loading={loading}
