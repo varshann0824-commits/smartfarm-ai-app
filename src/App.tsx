@@ -5,7 +5,6 @@ import { AuthProvider } from '@/context/AuthContext';
 import { IntroGate } from '@/components/intro/IntroGate';
 import { BackdropSwitcher } from '@/components/ui/PageBackdrop';
 import { BottomNav } from '@/components/BottomNav';
-import { SiteFooter } from '@/components/SiteFooter';
 import { AboutSmartFarmPage, FAQPage, FeedbackPage, HowToUsePage, WhySmartFarmPage } from '@/pages/ProjectInfoPages';
 import { DesktopSidebar } from '@/components/DesktopSidebar';
 import { RouteErrorBoundary } from '@/components/RouteErrorBoundary';
@@ -39,11 +38,9 @@ import { DevelopmentDeviceSetupPage } from '@/pages/DevelopmentDeviceSetupPage';
 function AppRoutes() {
   const { hasOnboarded } = useApp();
   const location = useLocation();
-  const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
   const hiddenNavigationRoutes = ['/', '/auth', '/onboarding', '/farmer-details'];
   const showDesktopNavigation = !hiddenNavigationRoutes.includes(location.pathname)
     && !location.pathname.startsWith('/dev/');
-  const showSiteFooter = showDesktopNavigation && location.pathname !== '/talk';
   // hasOnboarded state can lag one render behind the localStorage write made
   // by onboarding CTAs (state update -> re-render -> navigate). Reading the
   // persistent flag too keeps /dashboard reachable immediately after the user
@@ -65,7 +62,7 @@ function AppRoutes() {
           Details was a plain static `min-h-screen` div) was fully covered by
           the backdrop — the URL changed but the screen looked blank white.
           This wrapper gives every route its own stacking layer above it. */}
-      <div className={`relative z-10 transition-[padding] duration-200 ${showDesktopNavigation ? (sidebarCollapsed ? 'md:pl-[68px]' : 'md:pl-[232px]') : ''}`}>
+      <div className={`relative z-10 transition-[padding] duration-200 ${showDesktopNavigation ? 'md:pl-[68px]' : ''}`}>
         <Routes>
           <Route path="/" element={<RouteErrorBoundary><WelcomePage /></RouteErrorBoundary>} />
           <Route path="/auth" element={<RouteErrorBoundary><AuthPage /></RouteErrorBoundary>} />
@@ -101,14 +98,10 @@ function AppRoutes() {
           <Route path="/feedback" element={<RouteErrorBoundary><FeedbackPage /></RouteErrorBoundary>} />
           <Route path="*" element={<Navigate to="/" replace />} />
         </Routes>
-        {showSiteFooter && <SiteFooter />}
       </div>
       <BackdropSwitcher />
       {showDesktopNavigation && (
-        <DesktopSidebar
-          collapsed={sidebarCollapsed}
-          onToggle={() => setSidebarCollapsed((value) => !value)}
-        />
+        <DesktopSidebar />
       )}
       <BottomNav />
     </>
