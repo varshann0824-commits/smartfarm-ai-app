@@ -107,17 +107,17 @@ export function DesktopSidebar() {
       }}
     >
       <nav
-        className="flex min-h-0 flex-1 flex-col gap-0.5 overflow-y-auto px-2 py-2 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
+        className="flex min-h-0 flex-1 flex-col gap-1 overflow-y-auto px-2 py-3 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
         aria-label="Application sections"
       >
         {sections.map((section) => (
-          <section key={section.title} className="shrink-0">
+          <section key={section.title} className="shrink-0 py-1.5">
             {expanded && (
-              <h2 className="flex h-4 items-center px-2 text-[10px] font-semibold uppercase tracking-[0.12em] text-stone-500">
+              <h2 className="flex h-6 items-center px-2.5 text-[10px] font-semibold uppercase tracking-[0.14em] text-stone-400">
                 {section.title}
               </h2>
             )}
-            <div className="space-y-0.5">
+            <div className="space-y-1">
               {section.items.map((item) => (
                 <NavLink
                   key={item.to}
@@ -129,7 +129,7 @@ export function DesktopSidebar() {
                   title={!expanded ? item.label : undefined}
                   aria-label={item.label}
                   className={({ isActive }) =>
-                    `flex h-7 min-h-7 w-full items-center rounded-lg text-sm transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-green-700 ${expanded ? 'gap-2.5 px-2.5' : 'justify-center'} ${isActive ? 'bg-green-100 font-semibold text-green-900' : 'text-stone-600 hover:bg-stone-100 hover:text-green-900'}`
+                    `relative flex min-h-10 w-full items-center rounded-xl text-[13px] transition-[background-color,color] duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-green-700 ${expanded ? 'gap-3 px-2.5' : 'justify-center'} ${isActive ? 'bg-green-50 font-semibold text-green-950 before:absolute before:bottom-2 before:left-0 before:top-2 before:w-1 before:rounded-full before:bg-green-700' : 'text-stone-600 hover:bg-stone-50 hover:text-green-900'}`
                   }
                 >
                   <item.icon className="h-[17px] w-[17px] shrink-0" aria-hidden="true" />
