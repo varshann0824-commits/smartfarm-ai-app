@@ -49,15 +49,17 @@ flowchart TD
     F --> G[Assistant response]
 ```
 
-The database schema, vector-search RPC, and review controls are deployed in the isolated RAG project. The gateway validates a server-to-server token and accepts 768-dimensional embeddings. Retrieval is restricted to records whose source **and** passage review states are approved.
+The database schema, vector-search RPCs, review controls, and provisional publication path are deployed in the isolated RAG project. The gateway validates a server-to-server token and accepts 768-dimensional EmbeddingGemma 2 vectors. The original retrieval RPC remains **approved-only**. A separate provisional retrieval RPC returns only non-rejected passages and sources whose publication status is `provisional` or `published`; its execution is limited to `service_role`. The gateway returns publisher, source URL, region, review state, and publication state to the main LLM.
 
 ### Knowledge-corpus status
 
-The initial knowledge catalogue has been staged for the prototype: **11 source records and 10 paraphrased passages**. They are currently marked `pending_agronomist_review`; there are no approved passages and no stored embeddings yet.
+The initial knowledge catalogue contains **11 source records and 10 paraphrased passages**. The current records are published as `provisional` while retaining their actual review status of `pending_agronomist_review`. This does **not** claim expert approval. The isolated database has a separate `publication_status` field so publication and agronomic review are not conflated.
 
-This is intentional. Some material is from Tamil Nadu university references and must not be presented as Andhra Pradesh-specific advice without validation. Source reuse permissions also remain to be independently confirmed. The RAG search therefore returns no approved knowledge at present, and the assistant falls back to its general conversational response. Do not interpret a normal chat response as proof that a reviewed knowledge passage was retrieved.
+Provisional passages are eligible for retrieval only after genuine 768-dimensional EmbeddingGemma 2 vectors are generated and stored. The upload RPC accepts only matching chunk IDs and content hashes, checks the model and vector dimensions, requires the isolated project's `service_role`, and preserves the pending review fields. The gateway token is required for both retrieval and storage. The main LLM is instructed to disclose provisional status, cite publisher/title/URL, preserve source geography, and avoid turning general principles into fertilizer rates, pesticide doses, chemical prescriptions, or fixed irrigation schedules.
 
-The next corpus milestone is qualified, passage-level agronomic review, regional applicability checks, verified source reuse terms, embedding generation, and retrieval tests with source attribution. No reviewer approval is claimed in this repository.
+Some material comes from Tamil Nadu university references. These passages are geographically tagged and must not be presented as Andhra Pradesh or Telangana recommendations. The NIPHM rice IPM package is from 2014 and requires current local verification. Source reuse permissions have not been independently verified; the stored passages are original paraphrases and source metadata, not copied source text.
+
+No reviewer approval is claimed. Qualified agronomic review, source reuse verification, local validation, and retrieval-quality testing remain future quality milestones. A normal chat answer alone does not prove that a reference was retrieved.
 
 ## Technology stack
 
@@ -107,6 +109,24 @@ The frontend invokes Supabase Edge Functions. For a complete deployment, configu
 Configure provider credentials only in Supabase Edge Function secrets. The backend uses `SARVAM_API_KEY`; the TTS function requires `TTS_MODEL=bulbul:v4-pro` and a compatible `TTS_SPEAKER`. The main LLM project uses `RAG_RETRIEVAL_URL` and `RAG_GATEWAY_TOKEN`; the isolated RAG project uses the matching `FARM_PILOT_RAG_GATEWAY_TOKEN`.
 
 **Never place Sarvam API keys, Supabase service-role keys, or the RAG gateway token in frontend variables, committed files, screenshots, or public issue comments.** Only the Supabase anon/publishable key belongs in the frontend configuration.
+
+## Generate and upload provisional embeddings (PowerShell)
+
+The normal ingestion mode is a dry run. To generate real vectors for the pending-review corpus and store them as provisional without changing review status, run this on your development machine after pulling the branch:
+
+```powershell
+$env:SARVAM_API_KEY = [System.Net.NetworkCredential]::new("", (Read-Host "Sarvam API key" -AsSecureString)).Password
+$env:RAG_GATEWAY_TOKEN = [System.Net.NetworkCredential]::new("", (Read-Host "RAG gateway token" -AsSecureString)).Password
+$env:RAG_GATEWAY_URL = "https://avrwwpgmtjovehbmpcmg.supabase.co/functions/v1/farm-pilot-rag-retrieve"
+
+node scripts/ingest-farm-pilot-knowledge.mjs --embed --provisional --upload-provisional
+
+Remove-Item Env:SARVAM_API_KEY, Env:RAG_GATEWAY_TOKEN, Env:RAG_GATEWAY_URL
+```
+
+The script calls Sarvam's EmbeddingGemma 2 API directly from the local process. It sends vectors to the isolated gateway over HTTPS using the gateway token. It never needs the Supabase service-role key. Do not paste secrets into chat, commit them, or place them in frontend environment variables. Review status remains `pending_agronomist_review` after upload.
+
+To preview vectors without database writes, add `--output .\\tmp\\farm-pilot-embeddings.jsonl` and omit `--upload-provisional`. Keep that output file out of Git.
 
 ## Validation
 
