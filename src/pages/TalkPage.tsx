@@ -437,7 +437,7 @@ export function TalkPage() {
 
   return (
     <PageWrapper showHeader={false} showBackButton={false}>
-      <main className="mx-auto flex min-h-[calc(100dvh-5.5rem)] w-full max-w-4xl flex-col gap-3 sm:gap-4">
+      <main className="mx-auto flex min-h-[calc(100dvh-7rem)] md:min-h-[calc(100dvh-2rem)] w-full max-w-4xl flex-col gap-3 sm:gap-4">
         <header className="flex flex-wrap items-start justify-between gap-2">
           <div className="min-w-0">
             <p className="text-xs font-semibold uppercase tracking-[0.14em] text-green-800">Your farming assistant</p>
@@ -461,7 +461,7 @@ export function TalkPage() {
           </div>
         )}
 
-        <section className="flex min-h-[min(64vh,560px)] flex-1 flex-col overflow-hidden rounded-2xl border border-stone-200 bg-white shadow-sm">
+        <section className="flex min-h-[min(58vh,520px)] flex-1 flex-col overflow-hidden rounded-2xl border border-stone-200 bg-white shadow-sm">
           <div
             ref={messagesContainerRef}
             role="log"
