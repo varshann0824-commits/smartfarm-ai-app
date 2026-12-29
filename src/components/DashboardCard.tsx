@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react';
-import { motion } from 'framer-motion';
+import { motion, useReducedMotion } from 'framer-motion';
 import { Link } from 'react-router-dom';
 import { ArrowRight } from 'lucide-react';
 
@@ -25,13 +25,14 @@ const accentMap = {
 
 export function DashboardCard({ to, icon, title, description, actionLabel, accent = 'green' }: DashboardCardProps) {
   const a = accentMap[accent];
+  const reduceMotion = useReducedMotion();
   return (
     <Link to={to} className="block group rounded-2xl focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-green-600 focus-visible:ring-offset-2">
       <motion.div
-        whileHover={{ y: -3 }}
-        whileTap={{ scale: 0.985 }}
-        transition={{ type: 'spring', stiffness: 320, damping: 24 }}
-        className={`card-premium border ${a.ring} transition-colors duration-300`}
+        whileHover={reduceMotion ? undefined : { y: -2 }}
+        whileTap={reduceMotion ? undefined : { scale: 0.99 }}
+        transition={{ type: 'spring', stiffness: 280, damping: 28 }}
+        className={`card-premium border ${a.ring} transition-colors duration-200`}
       >
         <div className="flex items-start gap-3.5">
           <div className={`w-12 h-12 rounded-xl ${a.iconBg} flex items-center justify-center text-white flex-shrink-0 shadow-card`}>
