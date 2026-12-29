@@ -4,8 +4,10 @@
 type Passage = {
   title: string;
   content: string;
+  source_publisher: string;
   source_title: string;
   source_url: string;
+  regions: string[];
   publication_status: 'provisional' | 'published';
   review_status: string;
   source_review_status: string;
@@ -69,13 +71,14 @@ export async function retrieveFarmKnowledge(
       if (!p || typeof p !== 'object'
         || typeof p.title !== 'string' || !p.title.trim()
         || typeof p.content !== 'string' || !p.content.trim()
+        || typeof p.source_publisher !== 'string' || !p.source_publisher.trim()
         || typeof p.source_title !== 'string' || !p.source_title.trim()
         || typeof p.source_url !== 'string'
         || !['provisional', 'published'].includes(p.publication_status)
         || !['provisional', 'published'].includes(p.source_publication_status)
         || p.review_status === 'rejected'
         || p.source_review_status === 'rejected'
-        || !Array.isArray(p.source_regions)
+        || !Array.isArray(p.source_regions) || !Array.isArray(p.regions)
         || typeof p.source_reuse_status !== 'string') return false;
       try {
         return new URL(p.source_url).protocol === 'https:';
@@ -90,9 +93,11 @@ export async function retrieveFarmKnowledge(
       JSON.stringify(passages.map(p => ({
         title: p.title.slice(0, 300),
         content: p.content.slice(0, 2500),
-        source_publisher: p.source_title.slice(0, 300),
+        publisher: p.source_publisher.slice(0, 300),
+        source: p.source_title.slice(0, 300),
         source_url: p.source_url,
         source_regions: p.source_regions,
+        passage_regions: p.regions,
         publication_status: p.publication_status,
         review_status: p.review_status,
         source_reuse_status: p.source_reuse_status,
