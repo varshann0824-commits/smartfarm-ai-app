@@ -1,6 +1,24 @@
 import { useState } from 'react';
 import { NavLink, useLocation } from 'react-router-dom';
-import { BarChart3, CloudSun, ClipboardList, History, Leaf, Mic, MessageSquareText, Settings, ShieldAlert, ShoppingBasket, Sprout, UserRound, Landmark, FlaskConical, Building, Wallet, Bell, CircleHelp, BookOpen, Info } from 'lucide-react';
+import {
+  BarChart3,
+  Bell,
+  BookOpen,
+  Building,
+  CircleHelp,
+  CloudSun,
+  ClipboardList,
+  FlaskConical,
+  History,
+  Info,
+  Landmark,
+  Leaf,
+  Mic,
+  ShieldAlert,
+  ShoppingBasket,
+  Sprout,
+  Wallet,
+} from 'lucide-react';
 import type { LucideIcon } from 'lucide-react';
 import { useApp } from '@/context/AppContext';
 
@@ -13,37 +31,48 @@ export function DesktopSidebar() {
   const expanded = hovered || focusWithin;
   const { t } = useApp();
   const { pathname } = useLocation();
-  if (['/', '/auth', '/onboarding', '/farmer-details'].includes(pathname) || pathname.startsWith('/dev/')) return null;
+
+  if (['/', '/auth', '/onboarding', '/farmer-details'].includes(pathname) || pathname.startsWith('/dev/')) {
+    return null;
+  }
 
   const sections: Section[] = [
-    { title: 'Assistant', items: [{ to: '/talk', label: t('talkToAI'), icon: Mic }] },
-    { title: 'Insights', items: [
-      { to: '/weather', label: t('weather'), icon: CloudSun },
-      { to: '/market', label: t('marketPrice'), icon: BarChart3 },
-      { to: '/safety', label: t('safety'), icon: ShieldAlert },
-    ] },
-    { title: 'Farm', items: [
-      { to: '/crop-health', label: t('cropHealth'), icon: Leaf },
-      { to: '/crop-recommendation', label: 'Crop Guidance', icon: Sprout },
-      { to: '/farm-tasks', label: 'Farm Tasks', icon: ClipboardList },
-      { to: '/sell-crop', label: t('sellCrop'), icon: ShoppingBasket },
-    ] },
-    { title: 'More', items: [
-      { to: '/schemes', label: t('schemes'), icon: Landmark },
-      { to: '/soil', label: t('soilTest'), icon: FlaskConical },
-      { to: '/support', label: t('getHelp'), icon: Building },
-      { to: '/profit', label: t('profit'), icon: Wallet },
-      { to: '/history', label: 'Analysis History', icon: History },
-      { to: '/notifications', label: 'Notifications', icon: Bell },
-      { to: '/about-smartfarm-ai', label: 'About SmartFarm AI', icon: Info },
-      { to: '/how-to-use', label: 'How to Use', icon: BookOpen },
-      { to: '/faqs', label: 'FAQs', icon: CircleHelp },
-    ] },
-    { title: 'Account & Support', items: [
-      { to: '/profile', label: 'Profile', icon: UserRound },
-      { to: '/settings', label: t('settings'), icon: Settings },
-      { to: '/feedback', label: 'Feedback', icon: MessageSquareText },
-    ] },
+    {
+      title: 'Assistant',
+      items: [{ to: '/talk', label: t('talkToAI'), icon: Mic }],
+    },
+    {
+      title: 'Insights',
+      items: [
+        { to: '/weather', label: t('weather'), icon: CloudSun },
+        { to: '/market', label: t('marketPrice'), icon: BarChart3 },
+        { to: '/safety', label: 'Safety Alerts', icon: ShieldAlert },
+      ],
+    },
+    {
+      title: 'Farm',
+      items: [
+        { to: '/crop-health', label: t('cropHealth'), icon: Leaf },
+        { to: '/crop-recommendation', label: 'Crop Guidance', icon: Sprout },
+        { to: '/farm-tasks', label: 'Farm Tasks', icon: ClipboardList },
+        { to: '/sell-crop', label: t('sellCrop'), icon: ShoppingBasket },
+      ],
+    },
+    {
+      title: 'More',
+      items: [
+        { to: '/schemes', label: 'Government Schemes', icon: Landmark },
+        { to: '/soil', label: 'Soil Testing', icon: FlaskConical },
+        { to: '/support', label: 'Farmer Support', icon: Building },
+        { to: '/profit', label: 'Profit Calculator', icon: Wallet },
+        { to: '/history', label: 'Analysis History', icon: History },
+        { to: '/notifications', label: 'Notifications', icon: Bell },
+        { to: '/about-smartfarm-ai', label: 'About SmartFarm AI', icon: Info },
+        { to: '/how-to-use', label: 'How to Use', icon: BookOpen },
+        { to: '/why-smartfarm-ai', label: 'Why SmartFarm AI', icon: Info },
+        { to: '/faqs', label: 'FAQs', icon: CircleHelp },
+      ],
+    },
   ];
 
   return (
@@ -53,21 +82,40 @@ export function DesktopSidebar() {
       onMouseEnter={() => setHovered(true)}
       onMouseLeave={() => setHovered(false)}
       onFocusCapture={() => setFocusWithin(true)}
-      onBlurCapture={(event) => { if (!event.currentTarget.contains(event.relatedTarget as Node | null)) setFocusWithin(false); }}
+      onBlurCapture={(event) => {
+        if (!event.currentTarget.contains(event.relatedTarget as Node | null)) {
+          setFocusWithin(false);
+        }
+      }}
     >
-      <nav className="flex min-h-0 flex-1 flex-col gap-0.5 overflow-y-auto px-2 py-2 [scrollbar-width:thin]" aria-label="Application sections">
+      <nav
+        className="flex min-h-0 flex-1 flex-col gap-1 overflow-y-auto px-2 py-2 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
+        aria-label="Application sections"
+      >
         {sections.map((section) => (
-          <div key={section.title} className="flex min-h-0 flex-1 flex-col justify-evenly">
-            {expanded && <p className="px-2 pb-0 pt-1 text-[10px] font-semibold uppercase tracking-wider text-stone-500">{section.title}</p>}
-            {section.items.map((item) => (
-              <NavLink key={item.to} to={item.to} title={!expanded ? item.label : undefined} aria-label={item.label}
-                className={({ isActive }) => `flex min-h-[26px] flex-1 items-center rounded-lg text-sm transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-green-700 ${expanded ? 'gap-2.5 px-2' : 'justify-center'} ${isActive ? 'bg-green-100 font-semibold text-green-900' : 'text-stone-600 hover:bg-stone-100 hover:text-green-900'}`}
-              >
-                <item.icon className="h-[17px] w-[17px] shrink-0" aria-hidden="true" />
-                {expanded && <span className="truncate">{item.label}</span>}
-              </NavLink>
-            ))}
-          </div>
+          <section key={section.title} className="shrink-0">
+            {expanded && (
+              <h2 className="flex h-5 items-center px-2 text-[10px] font-semibold uppercase tracking-[0.12em] text-stone-500">
+                {section.title}
+              </h2>
+            )}
+            <div className="space-y-1">
+              {section.items.map((item) => (
+                <NavLink
+                  key={item.to}
+                  to={item.to}
+                  title={!expanded ? item.label : undefined}
+                  aria-label={item.label}
+                  className={({ isActive }) =>
+                    `flex h-8 min-h-8 w-full items-center rounded-lg text-sm transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-green-700 ${expanded ? 'gap-2.5 px-2.5' : 'justify-center'} ${isActive ? 'bg-green-100 font-semibold text-green-900' : 'text-stone-600 hover:bg-stone-100 hover:text-green-900'}`
+                  }
+                >
+                  <item.icon className="h-[17px] w-[17px] shrink-0" aria-hidden="true" />
+                  {expanded && <span className="min-w-0 truncate">{item.label}</span>}
+                </NavLink>
+              ))}
+            </div>
+          </section>
         ))}
       </nav>
     </aside>
