@@ -188,9 +188,15 @@ async function embedChunks(chunks, apiKey) {
 async function main() {
   const args = process.argv.slice(2);
   const embed = args.includes('--embed');
+  const provisional = args.includes('--provisional');
+  const uploadProvisional = args.includes('--upload-provisional');
   const outputIndex = args.indexOf('--output');
   const output = outputIndex >= 0 ? args[outputIndex + 1] : null;
-  const unknown = args.filter((arg, index) => !['--embed', '--output'].includes(arg) && !(index > 0 && args[index - 1] === '--output'));
+  const knownFlags = ['--embed', '--provisional', '--upload-provisional', '--output'];
+  const unknown = args.filter((arg, index) => !knownFlags.includes(arg) && !(index > 0 && args[index - 1] === '--output'));
+  if (uploadProvisional && (!embed || !provisional)) {
+    throw new Error('--upload-provisional requires both --embed and --provisional');
+  }
   if (unknown.length) throw new Error(`Unknown arguments: ${unknown.join(', ')}`);
   if (outputIndex >= 0 && !output) throw new Error('--output requires a file path');
 
@@ -198,12 +204,15 @@ async function main() {
   const result = buildChunks(corpus.passages, corpus.sources);
   if (result.errors.length) throw new Error(result.errors.join('\n'));
   const approved = result.chunks.filter((chunk) => chunk.review_status === 'approved');
+  const pending = result.chunks.filter((chunk) => chunk.review_status === 'pending_agronomist_review');
+  const selected = provisional ? pending : approved;
   const summary = {
-    mode: embed ? 'embedding_preview_no_database_writes' : 'dry_run',
+    mode: uploadProvisional ? 'provisional_embedding_and_gateway_upload' : embed ? 'embedding_preview_no_database_writes' : 'dry_run',
     sources: corpus.sources.length,
     passages: corpus.passages.length,
     chunks: result.chunks.length,
-    pending_review_chunks: result.chunks.filter((chunk) => chunk.review_status === 'pending_agronomist_review').length,
+    pending_review_chunks: pending.length,
+    selected_for_embedding: provisional ? 'pending_agronomist_review' : 'approved',
     approved_chunks: approved.length,
     rejected_chunks: result.chunks.filter((chunk) => chunk.review_status === 'rejected').length,
     duplicates: result.duplicates.length,
@@ -213,15 +222,68 @@ async function main() {
     process.stdout.write(`${JSON.stringify(summary, null, 2)}\n`);
     return;
   }
-  if (!approved.length) throw new Error('No passages approved for embedding. Complete agronomist review first.');
-  if (!output) throw new Error('--output <path> is required with --embed');
+  if (!selected.length) throw new Error(provisional
+    ? 'No pending passages are available for provisional embedding.'
+    : 'No passages approved for embedding. Complete agronomist review first.');
+  if (!output && !uploadProvisional) throw new Error('--output <path> is required for an embedding preview');
   const apiKey = process.env.SARVAM_API_KEY;
   if (!apiKey) throw new Error('SARVAM_API_KEY is missing from the environment');
-  const embedded = await embedChunks(approved, apiKey);
-  const destination = resolve(process.cwd(), output);
-  await mkdir(dirname(destination), { recursive: true });
-  await writeFile(destination, `${embedded.map((item) => JSON.stringify(item)).join('\n')}\n`, 'utf8');
-  process.stdout.write(`${JSON.stringify({ ...summary, embedded_chunks: embedded.length, output: destination, database_writes: false }, null, 2)}\n`);
+  const embedded = await embedChunks(selected, apiKey);
+
+  let destination = null;
+  if (output) {
+    destination = resolve(process.cwd(), output);
+    await mkdir(dirname(destination), { recursive: true });
+    await writeFile(destination, `${embedded.map((item) => JSON.stringify(item)).join('\n')}\n`, 'utf8');
+  }
+
+  let gatewayUpload = null;
+  if (uploadProvisional) {
+    const gatewayUrl = process.env.RAG_GATEWAY_URL;
+    const gatewayToken = process.env.RAG_GATEWAY_TOKEN;
+    if (!gatewayUrl || !gatewayToken) {
+      throw new Error('RAG_GATEWAY_URL and RAG_GATEWAY_TOKEN must be set in the local environment');
+    }
+    const gateway = new URL(gatewayUrl);
+    if (gateway.protocol !== 'https:') throw new Error('RAG_GATEWAY_URL must use HTTPS');
+    const uploaded = [];
+    for (let offset = 0; offset < embedded.length; offset += 20) {
+      const batch = embedded.slice(offset, offset + 20).map((item) => ({
+        chunk_id: item.chunk_id,
+        content_hash: item.content_hash,
+        embedding_model: item.embedding_model,
+        embedding: item.embedding,
+        embedded_at: new Date().toISOString(),
+      }));
+      const response = await fetch(gateway.toString(), {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'x-farm-pilot-token': gatewayToken,
+        },
+        body: JSON.stringify({ action: 'store_provisional_embeddings', embeddings: batch }),
+        signal: AbortSignal.timeout(30000),
+      });
+      if (!response.ok) {
+        const detail = (await response.text()).slice(0, 300);
+        throw new Error(`RAG gateway upload failed with HTTP ${response.status}: ${detail}`);
+      }
+      const payload = await response.json();
+      if (payload?.success !== true) throw new Error('RAG gateway did not confirm the embedding batch');
+      uploaded.push(payload.result);
+    }
+    gatewayUpload = uploaded;
+  }
+
+  process.stdout.write(`${JSON.stringify({
+    ...summary,
+    embedded_chunks: embedded.length,
+    output: destination,
+    database_writes: uploadProvisional,
+    gateway_upload: gatewayUpload,
+    review_status_preserved: provisional ? 'pending_agronomist_review' : 'approved',
+    publication_status: provisional ? 'provisional' : 'published',
+  }, null, 2)}\n`);
 }
 
 const direct = process.argv[1] && import.meta.url === pathToFileURL(resolve(process.argv[1])).href;
