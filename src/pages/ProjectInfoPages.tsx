@@ -1,11 +1,11 @@
-import { useState, type FormEvent } from 'react';
+import { useState, type FormEvent, type ReactNode } from 'react';
 import { Link } from 'react-router-dom';
 import { ArrowRight, Mail, MessageSquare, ShieldCheck, Sprout } from 'lucide-react';
 import { PageWrapper } from '@/components/PageWrapper';
 
 const CONTACT_EMAIL = 'varshann0824@gmail.com';
 
-function InfoSection({ title, children }: { title: string; children: React.ReactNode }) {
+function InfoSection({ title, children }: { title: string; children: ReactNode }) {
   return (
     <section className="card">
       <h3 className="font-bold text-stone-900">{title}</h3>
