@@ -202,7 +202,14 @@ export function extractEntities(query: string): ExtractedEntities {
   // Extract crop
   const cropMatches = Object.entries(CROP_NAMES)
     .sort(([left], [right]) => right.length - left.length)
-    .filter(([keyword]) => lower.includes(keyword));
+    .filter(([keyword]) => {
+      // Match English crop names as whole words: "price" must not match "rice".
+      if (/^[a-z ]+$/.test(keyword)) {
+        const escaped = keyword.replace(/[.*+?^${}()|[\]\\]/g, '\\.filter(([keyword]) => lower.includes(keyword));');
+        return new RegExp(`(?:^|[^a-z])${escaped}(?=$|[^a-z])`, 'i').test(lower);
+      }
+      return lower.includes(keyword);
+    });
   const cropMatch = cropMatches.find(([keyword]) => keyword !== 'పసుపు') ?? cropMatches[0];
   if (cropMatch) crop = cropMatch[1];
 
