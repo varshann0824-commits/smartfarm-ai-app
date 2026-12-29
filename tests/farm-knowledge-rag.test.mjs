@@ -25,6 +25,18 @@ test('retrieval posts embeddings to the isolated gateway with token authenticati
   assert.match(helper, /controller\.abort\(\), 8000/);
 });
 
+test('retrieval requires status, provenance, and region metadata for provisional references', () => {
+  assert.match(helper, /publication_status/);
+  assert.match(helper, /source_publication_status/);
+  assert.match(helper, /source_review_status/);
+  assert.match(helper, /source_reuse_status/);
+  assert.match(helper, /source_regions/);
+  assert.match(helper, /passage_regions/);
+  assert.match(helper, /NOT been agronomist-approved/);
+  assert.match(helper, /fertilizer rates, pesticide doses, chemical prescriptions/);
+  assert.match(helper, /resolveKnowledgeRegions/);
+});
+
 test('retrieval accepts only non-empty passages with HTTPS source URLs', () => {
   assert.match(helper, /source_url/);
   assert.match(helper, /new URL\(p\.source_url\)\.protocol === 'https:'/);
@@ -44,4 +56,6 @@ test('chat integrates retrieval on the server', () => {
   assert.match(handler, /retrieveFarmKnowledge/);
   assert.match(handler, /retrieveFarmKnowledge\(message, apiKey, retrievalUrl, gatewayToken\)/);
   assert.match(handler, /referenceContext/);
+  assert.match(handler, /provisional and has not been agronomist-approved/);
+  assert.match(handler, /source-region limits/);
 });
