@@ -10,7 +10,6 @@ import { DashboardHero } from '@/components/dashboard/DashboardHero';
 import { WeatherCard } from '@/components/dashboard/WeatherCard';
 import { MarketCard } from '@/components/dashboard/MarketCard';
 import { RecommendationCard } from '@/components/dashboard/RecommendationCard';
-import { CropMonitoringCard } from '@/components/dashboard/CropMonitoringCard';
 import { CropHealthCard } from '@/components/dashboard/CropHealthCard';
 import { SellCropCard } from '@/components/dashboard/SellCropCard';
 import { SafetyCard } from '@/components/dashboard/SafetyCard';
@@ -116,10 +115,10 @@ function DashboardBody({
         animate={{ opacity: 1, y: 0 }}
         transition={{ duration: 0.55, delay: 0.15, ease: [0.22, 1, 0.36, 1] }}
         whileHover={{ y: -2 }}
-        className="relative w-full overflow-hidden rounded-2xl shadow-card"
-        style={{ background: 'linear-gradient(120deg, #14532d 0%, #15803d 55%, #0f766e 100%)' }}
+        className="relative w-full overflow-hidden rounded-3xl border-2 border-lime-300/45 shadow-[0_22px_60px_-22px_rgba(20,83,45,0.8)] ring-1 ring-white/10"
+        style={{ background: 'linear-gradient(120deg, #052e1a 0%, #166534 52%, #0f766e 100%)' }}
       >
-        <div aria-hidden="true" className="absolute inset-0 opacity-40" style={{ background: 'radial-gradient(420px 160px at 85% 18%, rgba(217,119,6,0.35), transparent 70%)' }} />
+        <div aria-hidden="true" className="absolute inset-0 opacity-40" style={{ background: 'radial-gradient(520px 220px at 86% 12%, rgba(190,242,100,0.24), transparent 68%), radial-gradient(360px 180px at 4% 100%, rgba(20,184,166,0.20), transparent 72%)' }} />
         <div
           role="button"
           tabIndex={0}
@@ -130,17 +129,20 @@ function DashboardBody({
         >
           <div className="flex items-center gap-4 flex-wrap">
             <div className="flex-shrink-0 pointer-events-none" aria-hidden="true">
-              <VoiceOrb state="idle" size={92} title={talkTitle} />
+              <VoiceOrb state="idle" size={108} title={talkTitle} />
             </div>
             <div className="flex-1 min-w-0 text-white">
-              <p className="text-eyebrow" style={{ color: 'rgba(255,255,255,0.55)' }}>Voice Assistant</p>
+              <p className="inline-flex items-center gap-2 text-[10px] font-bold uppercase tracking-[0.2em] text-lime-200"><span className="h-1.5 w-1.5 rounded-full bg-lime-300 shadow-[0_0_10px_rgba(190,242,100,0.9)]" /> Featured · Voice Assistant</p>
               <p className="font-display text-lg sm:text-2xl font-semibold tracking-tight mt-0.5">{talkTitle}</p>
               <p className="text-base sm:text-lg text-white/85 mt-1 font-medium">
                 How can I help your farm today?
               </p>
-              <p className="text-sm text-white/70 mt-1 flex items-center gap-1.5">
+              <p className="text-sm text-white/75 mt-1 flex items-center gap-1.5">
                 <Mic className="w-3.5 h-3.5" /> {tapToSpeak} · {typeInstead}
               </p>
+              <span className="mt-3 inline-flex items-center gap-2 rounded-full bg-lime-300 px-4 py-2 text-sm font-bold text-emerald-950 shadow-lg shadow-black/20 transition-transform group-hover:translate-x-1">
+                Start talking <ArrowRight className="h-4 w-4" />
+              </span>
               <p className="text-[11px] text-white/45 mt-1.5 italic hidden sm:block">Listen Like a Farmer. Think with Trusted Data. Advise in Your Language.</p>
             </div>
             <ArrowRight className="w-5 h-5 text-white/60 group-hover:translate-x-1 transition-transform flex-shrink-0" />
@@ -162,7 +164,6 @@ function DashboardBody({
         </div>
       </motion.section>
 
-      <CropMonitoringCard />
 
       {/* Today's Farm Advisor (existing advisor logic, restyled) */}
       <FarmAdvisor weather={weather} weatherLoading={weatherLoading} />
