@@ -9,7 +9,7 @@ export function Header({ showLocation = false }: { showLocation?: boolean }) {
     .join(', ');
 
   return (
-    <header className="glass-header sticky top-0 z-30">
+    <header className="glass-header sticky top-12 z-30">
       <div className="max-w-6xl mx-auto px-4 py-3">
         <div className="flex items-center gap-2.5">
           <div className="w-10 h-10 rounded-xl bg-gradient-to-br from-brand-600 to-teal-700 flex items-center justify-center flex-shrink-0 shadow-glow">
