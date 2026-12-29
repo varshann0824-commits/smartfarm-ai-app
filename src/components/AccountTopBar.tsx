@@ -1,5 +1,6 @@
 import { NavLink } from 'react-router-dom';
-import { MessageSquareText, Settings, Sprout, UserRound } from 'lucide-react';
+import { MessageSquareText, Settings, UserRound } from 'lucide-react';
+import { BrandMark } from '@/components/BrandMark';
 
 const actions = [
   { to: '/profile', label: 'Profile', icon: UserRound },
@@ -15,9 +16,7 @@ export function AccountTopBar() {
         className="flex min-h-12 items-center gap-3 rounded-xl pr-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-green-700"
         aria-label="SmartFarm AI assistant"
       >
-        <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-gradient-to-br from-green-700 to-emerald-500 text-white shadow-[0_8px_20px_rgba(21,128,61,0.18)]">
-          <Sprout className="h-6 w-6" aria-hidden="true" />
-        </span>
+        <BrandMark size={44} />
         <span className="flex min-w-0 flex-col">
           <span className="font-display text-base font-bold leading-tight text-stone-900">SmartFarm AI</span>
           <span className="mt-0.5 text-xs font-medium text-stone-500">Your Farming Assistant</span>
