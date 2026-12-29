@@ -436,8 +436,8 @@ export function TalkPage() {
   }, [input, isProcessing, location, language, responseLanguageMode, demoMode, autoSpeak, messages, handleSpeak]);
 
   return (
-    <PageWrapper showBackButton={false} showHomeButton={false}>
-      <main className="mx-auto w-full max-w-4xl space-y-3 sm:space-y-4">
+    <PageWrapper showHeader={false} showBackButton={false}>
+      <main className="mx-auto flex min-h-[calc(100dvh-5.5rem)] w-full max-w-4xl flex-col gap-3 sm:gap-4">
         <header className="flex flex-wrap items-start justify-between gap-2">
           <div className="min-w-0">
             <p className="text-xs font-semibold uppercase tracking-[0.14em] text-green-800">Your farming assistant</p>
@@ -461,7 +461,7 @@ export function TalkPage() {
           </div>
         )}
 
-        <section className="overflow-hidden rounded-2xl border border-stone-200 bg-white shadow-sm">
+        <section className="flex min-h-[min(64vh,560px)] flex-1 flex-col overflow-hidden rounded-2xl border border-stone-200 bg-white shadow-sm">
           <div
             ref={messagesContainerRef}
             role="log"
@@ -469,7 +469,7 @@ export function TalkPage() {
             aria-live="polite"
             aria-relevant="additions text"
             tabIndex={0}
-            className="min-h-[180px] max-h-[38vh] space-y-3 overflow-y-auto overscroll-contain bg-stone-50 p-3 sm:min-h-[220px] sm:max-h-[42vh] sm:p-4"
+            className="min-h-0 flex-1 space-y-3 overflow-y-auto overscroll-contain bg-stone-50 p-3 sm:p-4"
           >
             {messages.map((msg, i) => (
               <div key={i} className={`flex ${msg.role === 'user' ? 'justify-end' : 'justify-start'}`}>
