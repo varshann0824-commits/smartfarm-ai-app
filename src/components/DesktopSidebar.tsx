@@ -106,7 +106,6 @@ export function DesktopSidebar({ collapsed, onToggle }: DesktopSidebarProps) {
   }
 
   const primaryItems: NavItem[] = [
-    { to: '/dashboard', icon: Home, label: t('home'), end: true },
     { to: '/talk', icon: Mic, label: t('talkToAI'), featured: true },
   ];
 
@@ -156,7 +155,7 @@ export function DesktopSidebar({ collapsed, onToggle }: DesktopSidebarProps) {
       </div>
 
       <nav className="min-h-0 flex-1 overflow-y-auto px-3 pb-4 pt-3" aria-label="Application sections">
-        <SectionLabel>Workspace</SectionLabel>
+        <SectionLabel>Assistant</SectionLabel>
         <div className="space-y-1">
           {primaryItems.map((item) => <SidebarLink key={item.to} item={item} collapsed={collapsed} />)}
         </div>
