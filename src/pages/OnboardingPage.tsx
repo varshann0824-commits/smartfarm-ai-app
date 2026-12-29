@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { Mic, MapPin, Bell, Volume2, Sprout, ArrowRight, ArrowLeft } from 'lucide-react';
+import { Mic, MapPin, Bell, Volume2, ArrowRight, ArrowLeft } from 'lucide-react';
+import { BrandMark } from '@/components/BrandMark';
 import { useApp, LANGUAGES, type LanguageCode } from '@/context/AppContext';
 import { requestNotificationPermission } from '@/services/notificationService';
 
@@ -47,8 +48,8 @@ export function OnboardingPage() {
         {step === 1 && (
           <div className="animate-fade-in">
             <div className="text-center mb-6">
-              <div className="w-16 h-16 rounded-2xl bg-green-700 flex items-center justify-center mx-auto mb-4">
-                <Sprout className="w-10 h-10 text-white" />
+              <div className="mx-auto mb-4 grid h-20 w-20 place-items-center rounded-[1.65rem] bg-gradient-to-br from-emerald-50 to-teal-50 shadow-[0_14px_36px_-16px_rgba(15,118,110,0.5)] ring-1 ring-emerald-200/70">
+                <BrandMark size={64} />
               </div>
               <h1 className="text-2xl font-bold text-stone-800">SmartFarm AI</h1>
               <p className="text-stone-600 mt-1">Helping Indian farmers make better decisions.</p>
