@@ -101,6 +101,7 @@ function AppRoutes() {
           <Route path="/feedback" element={<RouteErrorBoundary><FeedbackPage /></RouteErrorBoundary>} />
           <Route path="*" element={<Navigate to="/" replace />} />
         </Routes>
+        {showDesktopNavigation && <SiteFooter />}
       </div>
       <BackdropSwitcher />
       {showDesktopNavigation && (
@@ -110,7 +111,6 @@ function AppRoutes() {
         />
       )}
       <BottomNav />
-      {showDesktopNavigation && <SiteFooter />}
     </>
   );
 }
