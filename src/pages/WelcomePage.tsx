@@ -60,7 +60,7 @@ export function WelcomePage() {
             <motion.button
               onClick={() => {
                 setHasOnboarded(true);
-                navigate('/dashboard');
+                navigate('/talk');
               }}
               whileTap={{ scale: 0.97 }}
               className="touch-target w-full rounded-2xl border-2 border-white/45 bg-white/15 backdrop-blur-sm text-white font-semibold py-3.5 hover:bg-white/25 transition-colors"
