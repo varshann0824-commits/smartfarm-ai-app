@@ -469,7 +469,7 @@ export function TalkPage() {
             aria-live="polite"
             aria-relevant="additions text"
             tabIndex={0}
-            className="min-h-0 flex-1 space-y-4 overflow-y-auto overscroll-contain bg-stone-50 p-4 sm:p-5"
+            className="min-h-0 flex-1 space-y-4 overflow-y-auto overscroll-y-contain touch-pan-y bg-stone-50 p-4 sm:p-5"
           >
             {messages.map((msg, i) => (
               <div key={i} className={`flex ${msg.role === 'user' ? 'justify-end' : 'justify-start'}`}>
