@@ -34,6 +34,72 @@
   .card-premium {
     @apply relative rounded-[1.35rem] border border-stone-200/80 bg-white p-5 shadow-card transition-[transform,box-shadow,border-color] duration-200 ease-out;
   }
+  .brand-mark {
+    position: relative;
+    display: inline-grid;
+    flex: 0 0 auto;
+    place-items: center;
+    overflow: hidden;
+    isolation: isolate;
+    border: 1px solid rgba(236, 253, 245, 0.42);
+    border-radius: 28%;
+    background:
+      radial-gradient(circle at 72% 16%, rgba(253, 230, 138, 0.34), transparent 30%),
+      linear-gradient(145deg, #4ade80 0%, #15803d 46%, #0f766e 100%);
+    box-shadow:
+      0 10px 26px -11px rgba(5, 90, 54, 0.72),
+      inset 0 1px 0 rgba(255, 255, 255, 0.3);
+    transition: transform 180ms ease, box-shadow 180ms ease;
+  }
+  .brand-mark::after {
+    content: '';
+    position: absolute;
+    inset: 1px;
+    z-index: 0;
+    border: 1px solid rgba(255, 255, 255, 0.16);
+    border-radius: inherit;
+    pointer-events: none;
+  }
+  .brand-mark__glow {
+    position: absolute;
+    inset: -36%;
+    z-index: 0;
+    background: radial-gradient(circle at 50% 50%, rgba(236, 253, 245, 0.3), transparent 58%);
+    pointer-events: none;
+  }
+  .brand-mark svg {
+    position: relative;
+    z-index: 1;
+    filter: drop-shadow(0 2px 2px rgba(4, 47, 32, 0.16));
+  }
+  a:hover .brand-mark {
+    transform: translateY(-1px);
+    box-shadow:
+      0 14px 30px -11px rgba(5, 90, 54, 0.78),
+      inset 0 1px 0 rgba(255, 255, 255, 0.34);
+  }
+  .hero-ambient-orb {
+    position: absolute;
+    border-radius: 9999px;
+    filter: blur(1px);
+    pointer-events: none;
+    animation: hero-float 13s ease-in-out infinite alternate;
+  }
+  .hero-ambient-orb--lime {
+    width: 18rem;
+    height: 18rem;
+    right: -5rem;
+    top: -10rem;
+    background: radial-gradient(circle, rgba(190, 242, 100, 0.2), rgba(190, 242, 100, 0) 70%);
+  }
+  .hero-ambient-orb--gold {
+    width: 13rem;
+    height: 13rem;
+    right: 27%;
+    bottom: -9rem;
+    background: radial-gradient(circle, rgba(251, 191, 36, 0.13), rgba(251, 191, 36, 0) 70%);
+    animation-delay: -5s;
+  }
   a.card-premium:hover {
     @apply -translate-y-0.5 border-stone-300 shadow-lift;
   }
@@ -198,3 +264,17 @@
 .bkd-pulse { animation: bkd-pulse 5s ease-in-out infinite; }
 .bkd-scan { animation: bkd-scan 6.5s ease-in-out infinite; }
 .bkd-sway { animation: bkd-sway 5.5s ease-in-out infinite; }
+
+
+@keyframes hero-float {
+  from { transform: translate3d(0, 0, 0) scale(0.96); }
+  to { transform: translate3d(-10px, 12px, 0) scale(1.04); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .brand-mark,
+  .hero-ambient-orb {
+    animation: none !important;
+    transition: none !important;
+  }
+}
