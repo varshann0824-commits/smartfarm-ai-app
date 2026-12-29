@@ -1,7 +1,8 @@
 import { useEffect } from 'react';
 import { motion, useReducedMotion } from 'framer-motion';
 import { useNavigate } from 'react-router-dom';
-import { Sprout, ArrowRight, Mic } from 'lucide-react';
+import { ArrowRight, Mic } from 'lucide-react';
+import { BrandMark } from '@/components/BrandMark';
 import { useApp } from '@/context/AppContext';
 
 export function WelcomePage() {
@@ -33,9 +34,9 @@ export function WelcomePage() {
           transition={{ duration: 0.8, ease: [0.22, 1, 0.36, 1] }}
           className="w-full max-w-md"
         >
-          {/* Brand mark */}
-          <div className="mx-auto w-20 h-20 rounded-3xl bg-gradient-to-br from-green-700 to-green-900 flex items-center justify-center shadow-[0_18px_44px_-12px_rgba(18,23,20,0.55),0_0_0_1px_rgba(255,255,255,0.25)] ring-2 ring-white/30">
-            <Sprout className="w-12 h-12 text-white" />
+          {/* Shared SmartFarm emblem */}
+          <div className="mx-auto grid h-24 w-24 place-items-center rounded-[2rem] border border-white/20 bg-white/[0.08] shadow-[0_24px_70px_-22px_rgba(74,222,128,0.45)] ring-1 ring-white/10 backdrop-blur-sm">
+            <BrandMark size={76} />
           </div>
 
           <h1 className="text-center text-4xl sm:text-5xl font-extrabold tracking-tight text-white mt-6 drop-shadow-[0_3px_16px_rgba(0,0,0,0.4)]">
