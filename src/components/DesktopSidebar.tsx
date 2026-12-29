@@ -4,6 +4,7 @@ import {
   BarChart3,
   Bell,
   Building,
+  CircleHelp,
   CloudSun,
   ClipboardList,
   FlaskConical,
