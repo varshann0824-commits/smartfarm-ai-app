@@ -16,6 +16,23 @@ type Passage = {
   source_reuse_status: string;
 };
 
+const INDIAN_STATES = [
+  'Andhra Pradesh', 'Arunachal Pradesh', 'Assam', 'Bihar', 'Chhattisgarh',
+  'Goa', 'Gujarat', 'Haryana', 'Himachal Pradesh', 'Jharkhand',
+  'Karnataka', 'Kerala', 'Madhya Pradesh', 'Maharashtra', 'Manipur',
+  'Meghalaya', 'Mizoram', 'Nagaland', 'Odisha', 'Punjab', 'Rajasthan',
+  'Sikkim', 'Tamil Nadu', 'Telangana', 'Tripura', 'Uttar Pradesh',
+  'Uttarakhand', 'West Bengal',
+];
+
+export function resolveKnowledgeRegions(message: string): string[] {
+  const normalized = message.toLowerCase();
+  const match = INDIAN_STATES.find((state) =>
+    new RegExp('\\\\b' + state + '\\\\b', 'i').test(normalized)
+  );
+  return match ? [match] : ['India'];
+}
+
 export function isAgronomyQuestion(message: string): boolean {
   return /\b(soil|fertili[sz]er|nutrient|irrigat\w*|npk|phosphorus|potassium|nitrogen|pesticide|crop disease|pest|water stress|harvest|crop rotation|groundnut|cotton|rice|paddy|maize|chilli)\b/i.test(message)
     || /నేల|ఎరువు|ఎరువ|నీటిపారుదల|మట్టి|धान|मिट्टी|खाद|सिंचाई/.test(message);
@@ -58,7 +75,7 @@ export async function retrieveFarmKnowledge(
         query_embedding: vector,
         match_count: 4,
         match_threshold: 0.25,
-        filter_regions: ['India'],
+        filter_regions: resolveKnowledgeRegions(message),
         filter_language: 'en',
       }),
       signal: controller.signal,
