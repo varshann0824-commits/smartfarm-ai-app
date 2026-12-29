@@ -1,5 +1,6 @@
 import { Link } from 'react-router-dom';
-import { Mail, MessageSquareText, Sprout } from 'lucide-react';
+import { Mail, MessageSquareText } from 'lucide-react';
+import { BrandMark } from '@/components/BrandMark';
 
 const CONTACT_EMAIL = 'varshann0824@gmail.com';
 
@@ -20,9 +21,7 @@ export function SiteFooter() {
       <div className="mx-auto grid max-w-6xl gap-9 px-5 pb-[calc(6.5rem+env(safe-area-inset-bottom))] pt-10 sm:grid-cols-2 sm:px-6 md:grid-cols-4 md:pb-10">
         <div className="sm:col-span-2 md:col-span-1">
           <Link to="/dashboard" className="inline-flex items-center gap-2 rounded-lg text-lg font-bold tracking-tight text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-lime-300">
-            <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-gradient-to-br from-green-500 to-teal-600">
-              <Sprout className="h-5 w-5 text-white" aria-hidden="true" />
-            </span>
+            <BrandMark size={36} className="rounded-xl" />
             <span>SmartFarm <span className="text-lime-300">AI</span></span>
           </Link>
           <p className="mt-3 max-w-xs text-sm leading-6 text-emerald-100/75">
