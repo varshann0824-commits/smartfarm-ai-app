@@ -18,7 +18,7 @@ export function AccountTopBar() {
         <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-gradient-to-br from-green-700 to-emerald-500 text-white shadow-[0_8px_20px_rgba(21,128,61,0.18)]">
           <Sprout className="h-6 w-6" aria-hidden="true" />
         </span>
-        <span className="min-w-0 flex-col">
+        <span className="flex min-w-0 flex-col">
           <span className="font-display text-base font-bold leading-tight text-stone-900">SmartFarm AI</span>
           <span className="mt-0.5 text-xs font-medium text-stone-500">Your Farming Assistant</span>
         </span>
