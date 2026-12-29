@@ -84,14 +84,9 @@ function HeroContent({
     <div className="relative p-5 sm:p-7">
       {/* Status row */}
       <div className="flex items-center justify-between gap-3 mb-5">
-        <div className="flex items-center gap-2">
-          <span className="w-9 h-9 rounded-xl bg-brand-600/90 flex items-center justify-center shadow-glow">
-            <Sprout className="w-5 h-5" />
-          </span>
-          <div>
-            <p className="font-display font-semibold leading-tight tracking-tight">SmartFarm AI</p>
-            <p className="text-[11px] text-white/55 leading-tight">Intelligent Farming Assistant</p>
-          </div>
+        <div className="min-w-0">
+          <p className="text-[10px] font-bold uppercase tracking-[0.18em] text-emerald-100/65">Farm overview</p>
+          <p className="mt-0.5 text-xs font-medium text-white/75">Your local conditions and insights</p>
         </div>
         <div className="flex items-center gap-2.5">
           <Link
