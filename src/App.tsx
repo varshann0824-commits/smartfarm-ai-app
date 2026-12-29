@@ -43,6 +43,7 @@ function AppRoutes() {
   const hiddenNavigationRoutes = ['/', '/auth', '/onboarding', '/farmer-details'];
   const showDesktopNavigation = !hiddenNavigationRoutes.includes(location.pathname)
     && !location.pathname.startsWith('/dev/');
+  const showSiteFooter = showDesktopNavigation && location.pathname !== '/talk';
   // hasOnboarded state can lag one render behind the localStorage write made
   // by onboarding CTAs (state update -> re-render -> navigate). Reading the
   // persistent flag too keeps /dashboard reachable immediately after the user
@@ -100,7 +101,7 @@ function AppRoutes() {
           <Route path="/feedback" element={<RouteErrorBoundary><FeedbackPage /></RouteErrorBoundary>} />
           <Route path="*" element={<Navigate to="/" replace />} />
         </Routes>
-        {showDesktopNavigation && <SiteFooter />}
+        {showSiteFooter && <SiteFooter />}
       </div>
       <BackdropSwitcher />
       {showDesktopNavigation && (
