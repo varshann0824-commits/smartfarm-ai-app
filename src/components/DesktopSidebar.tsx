@@ -1,7 +1,6 @@
 import {
   BarChart3,
-  ChevronLeft,
-  ChevronRight,
+  MessageSquareText,
   CloudSun,
   ClipboardList,
   History,
@@ -15,13 +14,9 @@ import {
   Sprout,
   UserRound,
 } from 'lucide-react';
+import { useState } from 'react';
 import { NavLink, useLocation } from 'react-router-dom';
 import { useApp } from '@/context/AppContext';
-
-type DesktopSidebarProps = {
-  collapsed: boolean;
-  onToggle: () => void;
-};
 
 type NavItem = {
   to: string;
@@ -94,7 +89,10 @@ function SidebarLink({
   );
 }
 
-export function DesktopSidebar({ collapsed, onToggle }: DesktopSidebarProps) {
+export function DesktopSidebar() {
+  const [hovered, setHovered] = useState(false);
+  const [focusWithin, setFocusWithin] = useState(false);
+  const collapsed = !hovered && !focusWithin;
   const { t } = useApp();
   const location = useLocation();
   const hiddenRoutes = ['/', '/auth', '/onboarding', '/farmer-details'];
@@ -141,6 +139,12 @@ export function DesktopSidebar({ collapsed, onToggle }: DesktopSidebarProps) {
         collapsed ? 'w-[68px]' : 'w-[232px]'
       }`}
       aria-label="Main navigation"
+      onMouseEnter={() => setHovered(true)}
+      onMouseLeave={() => setHovered(false)}
+      onFocusCapture={() => setFocusWithin(true)}
+      onBlurCapture={(event) => {
+        if (!event.currentTarget.contains(event.relatedTarget as Node | null)) setFocusWithin(false);
+      }}
     >
       <div className={`flex h-[76px] shrink-0 items-center border-b border-white/10 ${collapsed ? 'justify-center px-2' : 'gap-3 px-5'}`}>
         <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-gradient-to-br from-green-500 to-teal-600 shadow-lg shadow-green-950/30">
@@ -177,6 +181,7 @@ export function DesktopSidebar({ collapsed, onToggle }: DesktopSidebarProps) {
       </nav>
 
       <div className="shrink-0 border-t border-white/10 p-3">
+        <SidebarLink item={{ to: '/feedback', icon: MessageSquareText, label: 'Feedback' }} collapsed={collapsed} />
         <SidebarLink
           item={{ to: '/profile', icon: UserRound, label: 'Profile' }}
           collapsed={collapsed}
@@ -187,16 +192,6 @@ export function DesktopSidebar({ collapsed, onToggle }: DesktopSidebarProps) {
             collapsed={collapsed}
           />
         </div>
-        <button
-          type="button"
-          onClick={onToggle}
-          className="mt-3 flex w-full items-center justify-center gap-2 rounded-lg border border-white/10 px-2 py-2 text-xs font-medium text-slate-300 transition-colors hover:bg-white/10 hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-lime-300"
-          aria-label={collapsed ? 'Expand navigation' : 'Collapse navigation'}
-          aria-expanded={!collapsed}
-          title={collapsed ? 'Expand navigation' : 'Collapse navigation'}
-        >
-          {collapsed ? <ChevronRight className="h-4 w-4" /> : <><ChevronLeft className="h-4 w-4" /> Collapse menu</>}
-        </button>
       </div>
     </aside>
   );
