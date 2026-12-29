@@ -6,7 +6,7 @@ const MORE_ROUTES = [
   '/more', '/profit', '/schemes', '/support', '/soil', '/settings',
   '/farm-tasks', '/history', '/notifications', '/profile',
   '/crop-recommendation', '/sell-crop', '/crop-health',
-  '/crop-monitoring', '/safety',
+  '/safety',
 ];
 
 export function BottomNav() {
