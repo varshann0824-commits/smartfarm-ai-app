@@ -124,6 +124,19 @@ async function routeMarketPrice(
   }
 
   const cropFilter = entities.crop;
+  if (!cropFilter) {
+    return {
+      text: lang === 'te'
+        ? 'ఏ పంట ధర కావాలి? దయచేసి పంట పేరు చెప్పండి.'
+        : lang === 'hi'
+          ? 'किस फसल का भाव चाहिए? कृपया फसल का नाम बताएं।'
+          : 'Which crop would you like today’s market price for?',
+      confidence: null,
+      dataStatus: 'ai',
+      sources: [],
+      actions: [],
+    };
+  }
   if (cropFilter === 'Chilli') {
     const clarification = lang === 'te'
       ? 'మీరు పచ్చిమిర్చి, ఎండుమిర్చి లేదా ఎర్రమిర్చి ధర అడుగుతున్నారా? దయచేసి ఏ రకం చెప్పండి.'
