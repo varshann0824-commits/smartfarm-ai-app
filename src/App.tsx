@@ -5,6 +5,8 @@ import { AuthProvider } from '@/context/AuthContext';
 import { IntroGate } from '@/components/intro/IntroGate';
 import { BackdropSwitcher } from '@/components/ui/PageBackdrop';
 import { BottomNav } from '@/components/BottomNav';
+import { SiteFooter } from '@/components/SiteFooter';
+import { AboutSmartFarmPage, FAQPage, FeedbackPage, HowToUsePage, WhySmartFarmPage } from '@/pages/ProjectInfoPages';
 import { DesktopSidebar } from '@/components/DesktopSidebar';
 import { RouteErrorBoundary } from '@/components/RouteErrorBoundary';
 import { WelcomePage } from '@/pages/WelcomePage';
@@ -92,6 +94,11 @@ function AppRoutes() {
           <Route path="/history" element={<RouteErrorBoundary><HistoryPage /></RouteErrorBoundary>} />
           <Route path="/notifications" element={<RouteErrorBoundary><NotificationsPage /></RouteErrorBoundary>} />
           <Route path="/profile" element={<RouteErrorBoundary><ProfilePage /></RouteErrorBoundary>} />
+          <Route path="/about-smartfarm-ai" element={<RouteErrorBoundary><AboutSmartFarmPage /></RouteErrorBoundary>} />
+          <Route path="/how-to-use" element={<RouteErrorBoundary><HowToUsePage /></RouteErrorBoundary>} />
+          <Route path="/why-smartfarm-ai" element={<RouteErrorBoundary><WhySmartFarmPage /></RouteErrorBoundary>} />
+          <Route path="/faqs" element={<RouteErrorBoundary><FAQPage /></RouteErrorBoundary>} />
+          <Route path="/feedback" element={<RouteErrorBoundary><FeedbackPage /></RouteErrorBoundary>} />
           <Route path="*" element={<Navigate to="/" replace />} />
         </Routes>
       </div>
@@ -103,6 +110,7 @@ function AppRoutes() {
         />
       )}
       <BottomNav />
+      {showDesktopNavigation && <SiteFooter />}
     </>
   );
 }
