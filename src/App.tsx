@@ -5,6 +5,7 @@ import { AuthProvider } from '@/context/AuthContext';
 import { IntroGate } from '@/components/intro/IntroGate';
 import { BackdropSwitcher } from '@/components/ui/PageBackdrop';
 import { BottomNav } from '@/components/BottomNav';
+import { AccountTopBar } from '@/components/AccountTopBar';
 import { AboutSmartFarmPage, FAQPage, FeedbackPage, HowToUsePage, WhySmartFarmPage } from '@/pages/ProjectInfoPages';
 import { DesktopSidebar } from '@/components/DesktopSidebar';
 import { RouteErrorBoundary } from '@/components/RouteErrorBoundary';
@@ -63,6 +64,7 @@ function AppRoutes() {
           the backdrop — the URL changed but the screen looked blank white.
           This wrapper gives every route its own stacking layer above it. */}
       <div className={`relative z-10 transition-[padding] duration-200 ${showDesktopNavigation ? 'md:pl-[68px]' : ''}`}>
+        {showDesktopNavigation && <AccountTopBar />}
         <Routes>
           <Route path="/" element={<RouteErrorBoundary><WelcomePage /></RouteErrorBoundary>} />
           <Route path="/auth" element={<RouteErrorBoundary><AuthPage /></RouteErrorBoundary>} />
