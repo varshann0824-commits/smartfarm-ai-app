@@ -152,6 +152,50 @@ serve(async (req) => {
     return jsonResponse({ error: 'Unsupported response language.' }, 400);
   }
 
+  // Route explicit market-price requests to the existing market data function.
+  // Never ask the language model to invent a live price.
+  const priceIntent = /\\b(price|prices|rate|rates|mandi|market)\\b|ధర|ధరలు|రేటు|भाव|कीमत|मंडी/i.test(message);
+  const cropMatch = message.match(/\\b(chilli|chili|rice|wheat|maize|tomato|onion|potato|cotton|soybean|turmeric|groundnut|banana|mango)\\b/i);
+  const priceQuestion = priceIntent && (/\\b(price|prices|rate|rates)\\b|ధర|ధరలు|రేటు|भाव|कीमत/i.test(message));
+  if (priceQuestion) {
+    const telugu = languageName === 'Telugu' || (languageName === AUTO_LANGUAGE && /[\\u0C00-\\u0C7F]/.test(message));
+    const hindi = languageName === 'Hindi' || (languageName === AUTO_LANGUAGE && /[\\u0900-\\u097F]/.test(message));
+    const say = (en: string, te: string, hi: string) => telugu ? te : hindi ? hi : en;
+    const crop = cropMatch?.[1];
+    // Only accept a location explicitly supplied in the question, not a guessed default.
+    const location = message.match(/\\b(?:in|at|near|for)\\s+([a-zA-Z][a-zA-Z .'-]{1,60}?)(?:\\s+(?:today|today's|mandi|market|district|prices?|rates?)\\b|[?.!,]|$)/i)?.[1]?.trim();
+    if (!crop || !location) return jsonResponse({ success: true, reply: say(
+      'Which crop and district or mandi should I check for market prices?',
+      'ఏ పంటకు, ఏ జిల్లా లేదా మార్కెట్‌లో ధరలు చూడాలి?',
+      'किस फसल का और किस जिले या मंडी का भाव देखना है?'
+    ) });
+    try {
+      const url = new URL(req.url);
+      url.pathname = url.pathname.replace(/farm-pilot-llm\\/?$/, 'market-prices');
+      url.search = '';
+      url.searchParams.set('crop', /^chili$/i.test(crop) ? 'Chilli' : crop[0].toUpperCase() + crop.slice(1).toLowerCase());
+      url.searchParams.set('district', location);
+      const response = await fetch(url, {
+        headers: { authorization: req.headers.get('authorization') || '', apikey: req.headers.get('apikey') || '' },
+        signal: AbortSignal.timeout(42000),
+      });
+      const data = await response.json();
+      const rows = Array.isArray(data.records) ? data.records.filter((r: Record<string, unknown>) =>
+        typeof r.commodity === 'string' && r.commodity.toLowerCase() === (url.searchParams.get('crop') || '').toLowerCase()
+        && typeof r.district === 'string' && r.district.toLowerCase() === location.toLowerCase()
+        && r.modal_price != null).slice(0, 3) : [];
+      if (response.ok && data.status === 'available' && rows.length) {
+        const lines = rows.map((r: Record<string, unknown>) => `${r.market}, ${r.district}: ₹${r.modal_price}/quintal (${r.arrival_date})`);
+        return jsonResponse({ success: true, reply: say('AGMARKNET reported prices (not necessarily today):', 'AGMARKNET ధరలు (ఈరోజువే కావాల్సిన అవసరం లేదు):', 'AGMARKNET के दर्ज भाव (ज़रूरी नहीं कि आज के हों):') + '\\n' + lines.join('\\n') });
+      }
+    } catch { /* Upstream unavailable; do not fabricate prices. */ }
+    return jsonResponse({ success: true, reply: say(
+      'I could not verify a current price for that location. Please check AGMARKNET or your local mandi; I will not guess a price.',
+      'ఆ ప్రాంతానికి ప్రస్తుత ధరను నిర్ధారించలేకపోయాను. AGMARKNET లేదా స్థానిక మార్కెట్‌లో తనిఖీ చేయండి.',
+      'उस स्थान का वर्तमान भाव सत्यापित नहीं हो सका। AGMARKNET या स्थानीय मंडी से जाँचें।'
+    ) });
+  }
+
   const responseLanguageInstruction = languageName === AUTO_LANGUAGE
     ? 'For this response, infer the language of the latest user question and answer in that language, choosing English, Telugu, or Hindi. Recognize Romanized Telugu and Hindi rather than treating Latin script as English. For mixed-language input, respond in the dominant language while naturally retaining commonly used English technical terms. The latest user question determines the language; never let older conversation turns override it.'
     : `The required response language is ${languageName}. This is authoritative: answer the entire response in ${languageName}, even if the latest question or conversation history uses another language. Never claim that English is required unless English is the required response language. For Telugu, write naturally in Telugu script; for Hindi, write naturally in Devanagari. Retain English only for standard technical terms when appropriate.`;
