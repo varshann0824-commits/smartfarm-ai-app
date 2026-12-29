@@ -42,7 +42,6 @@ export function DesktopSidebar() {
       if (event.key === 'Escape') {
         setHovered(false);
         setFocusWithin(false);
-        asideRef.current?.querySelector<HTMLAnchorElement>('a')?.blur();
       }
     };
     document.addEventListener('pointerdown', handlePointerDown);
