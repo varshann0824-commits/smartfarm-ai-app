@@ -7,7 +7,6 @@ import {
   ClipboardList,
   History,
   Home,
-  Landmark,
   Leaf,
   Mic,
   MoreHorizontal,
