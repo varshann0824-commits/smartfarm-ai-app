@@ -99,12 +99,18 @@ Requirements: Node.js 20 or a current supported LTS release, npm, and access to 
 
 ## Backend configuration
 
-The frontend invokes Supabase Edge Functions. For a complete deployment, configure the Supabase project URL and publishable/anon key for the frontend, then deploy/configure the backend functions:
+The frontend invokes Supabase Edge Functions. For a complete deployment, configure the Supabase project URL and publishable/anon key for the frontend, then deploy/configure the backend functions.
 
-- `farm-pilot-llm`
-- `farm-pilot-stt`
-- `farm-pilot-tts`
-- `farm-pilot-rag-retrieve` in the isolated RAG project
+**Main application Supabase project:**
+
+- `farm-pilot-llm` — chat and market-price question routing
+- `market-prices` — AGMARKNET / data.gov.in market-price proxy
+- `farm-pilot-stt` — speech-to-text
+- `farm-pilot-tts` — text-to-speech
+
+**Separate RAG Supabase project:**
+
+- `farm-pilot-rag-retrieve` — authenticated agricultural knowledge retrieval gateway
 
 Configure provider credentials only in Supabase Edge Function secrets. The backend uses `SARVAM_API_KEY`; the TTS function requires `TTS_MODEL=bulbul:v4-pro` and a compatible `TTS_SPEAKER`. The main LLM project uses `RAG_RETRIEVAL_URL` and `RAG_GATEWAY_TOKEN`; the isolated RAG project uses the matching `FARM_PILOT_RAG_GATEWAY_TOKEN`.
 
@@ -149,7 +155,7 @@ For a short demonstration:
 2. Show a farmer asking a question through the voice assistant.
 3. Demonstrate speech transcription, the assistant response, and spoken audio.
 4. Briefly show the farm-information tools and explain the isolated RAG architecture.
-5. State clearly that the initial knowledge set is staged pending expert review, so the current assistant uses its general-response fallback until reviewed passages are approved and embedded.
+5. Explain that the initial knowledge set is provisional and pending agronomist review. If genuine embeddings have been stored and the authenticated RAG gateway is configured and reachable, eligible provisional passages can be retrieved; the assistant must identify them as provisional and preserve their source geography. If retrieval is unavailable or returns no eligible passage, the assistant falls back to its general response. A normal chat answer alone does not prove that a reference was retrieved; demonstrate the source details when available.
 
 ## Project status
 
