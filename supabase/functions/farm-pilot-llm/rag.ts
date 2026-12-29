@@ -26,9 +26,9 @@ const INDIAN_STATES = [
 ];
 
 export function resolveKnowledgeRegions(message: string): string[] {
-  const normalized = message.toLowerCase();
+  const normalized = ' ' + message.toLowerCase().replace(/[^a-z]+/g, ' ') + ' ';
   const match = INDIAN_STATES.find((state) =>
-    new RegExp('\\\\b' + state + '\\\\b', 'i').test(normalized)
+    normalized.includes(' ' + state.toLowerCase() + ' ')
   );
   return match ? [match] : ['India'];
 }
