@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { NavLink, useLocation } from 'react-router-dom';
 import {
   BarChart3,
@@ -29,6 +29,29 @@ export function DesktopSidebar() {
   const expanded = hovered || focusWithin;
   const { t } = useApp();
   const { pathname } = useLocation();
+  const asideRef = useRef<HTMLElement>(null);
+
+  useEffect(() => {
+    const handlePointerDown = (event: PointerEvent) => {
+      if (asideRef.current && !asideRef.current.contains(event.target as Node)) {
+        setHovered(false);
+        setFocusWithin(false);
+      }
+    };
+    const handleKeyDown = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') {
+        setHovered(false);
+        setFocusWithin(false);
+        asideRef.current?.querySelector<HTMLAnchorElement>('a')?.blur();
+      }
+    };
+    document.addEventListener('pointerdown', handlePointerDown);
+    document.addEventListener('keydown', handleKeyDown);
+    return () => {
+      document.removeEventListener('pointerdown', handlePointerDown);
+      document.removeEventListener('keydown', handleKeyDown);
+    };
+  }, []);
 
   if (['/', '/auth', '/onboarding', '/farmer-details'].includes(pathname) || pathname.startsWith('/dev/')) {
     return null;
@@ -72,7 +95,8 @@ export function DesktopSidebar() {
 
   return (
     <aside
-      className={`fixed inset-y-0 left-0 z-[60] hidden flex-col border-r border-stone-200 bg-white text-stone-700 shadow-sm transition-[width] duration-200 motion-reduce:transition-none md:flex ${expanded ? 'w-[232px] shadow-lg' : 'w-[68px]'}`}
+      ref={asideRef}
+      className={`fixed bottom-0 left-0 top-16 z-[60] hidden flex-col border-r border-stone-200 bg-white text-stone-700 shadow-sm transition-[width] duration-200 motion-reduce:transition-none md:flex ${expanded ? 'w-[232px] shadow-lg' : 'w-[68px]'}`}
       aria-label="Main navigation"
       onMouseEnter={() => setHovered(true)}
       onMouseLeave={() => setHovered(false)}
@@ -99,6 +123,10 @@ export function DesktopSidebar() {
                 <NavLink
                   key={item.to}
                   to={item.to}
+                  onClick={() => {
+                    setHovered(false);
+                    setFocusWithin(false);
+                  }}
                   title={!expanded ? item.label : undefined}
                   aria-label={item.label}
                   className={({ isActive }) =>

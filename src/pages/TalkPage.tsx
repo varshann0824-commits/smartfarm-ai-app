@@ -13,7 +13,7 @@ import { extractEntities, resolveChilliMarketFollowUp } from '@/services/entityE
 import { formatIntentLabel, formatEntities, getResponseTemplate } from '@/services/multilingualResponses';
 import { freshnessBadge } from '@/services/freshnessValidator';
 import type { AIResponse } from '@/types';
-import { Send, Volume2, Square, ExternalLink, Sparkles, Tag, Mic } from 'lucide-react';
+import { Send, Volume2, Square, ExternalLink, Sparkles, Tag } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
 import { VoiceOrb, type VoiceState } from '@/components/voice/VoiceOrb';
 import type { STTMode } from '@/services/sttService';
@@ -437,20 +437,21 @@ export function TalkPage() {
 
   return (
     <PageWrapper showHeader={false} showBackButton={false}>
-      <main className="mx-auto flex min-h-[calc(100dvh-7rem)] md:min-h-[calc(100dvh-2rem)] w-full max-w-4xl flex-col gap-3 sm:gap-4">
-        <header className="flex flex-wrap items-start justify-between gap-2">
-          <div className="min-w-0">
-            <p className="text-xs font-semibold uppercase tracking-[0.14em] text-green-800">Your farming assistant</p>
-            <h1 className="mt-1 text-xl font-bold tracking-tight text-stone-900 sm:text-2xl">Talk to SmartFarm AI</h1>
-            <p className="mt-1 max-w-2xl text-sm leading-5 text-stone-600">
-              Ask a question by voice or text. Include your crop and location when they matter.
-            </p>
-          </div>
-          {demoMode && <span className="rounded-full bg-amber-100 px-2.5 py-1 text-xs font-semibold text-amber-800">Demo mode</span>}
-        </header>
+      <main className="mx-auto flex min-h-[calc(100dvh-7rem)] w-full max-w-6xl flex-col md:min-h-[calc(100dvh-5rem)]">
+        <section className="flex min-h-[min(72vh,720px)] flex-1 flex-col overflow-hidden rounded-[24px] border border-stone-200/90 bg-white shadow-[0_18px_50px_rgba(28,46,36,0.08)]">
+          <header className="flex flex-wrap items-start justify-between gap-3 border-b border-stone-200 px-4 py-4 sm:px-6 sm:py-5">
+            <div className="min-w-0">
+              <p className="text-xs font-semibold uppercase tracking-[0.14em] text-green-800">Your Farming Assistant</p>
+              <h1 className="mt-1 text-xl font-bold tracking-tight text-stone-900 sm:text-2xl">Talk to SmartFarm AI</h1>
+              <p className="mt-1 max-w-2xl text-sm leading-5 text-stone-600">
+                Ask a question by voice or text. Include your crop and location when they matter.
+              </p>
+            </div>
+            {demoMode && <span className="rounded-full bg-amber-100 px-2.5 py-1 text-xs font-semibold text-amber-800">Demo mode</span>}
+          </header>
 
-        {isProcessing && (
-          <div className="flex items-center gap-3 rounded-xl border border-green-200 bg-green-50 px-3 py-2.5" role="status" aria-live="polite">
+          {isProcessing && (
+          <div className="mx-4 mt-3 flex items-center gap-3 rounded-xl border border-green-200 bg-green-50 px-3 py-2.5 sm:mx-6" role="status" aria-live="polite">
             <Sparkles className="h-4 w-4 shrink-0 animate-pulse text-green-700" />
             <span className="text-sm font-medium text-green-900">SmartFarm AI is preparing your answer…</span>
             <span className="ml-auto flex gap-1" aria-hidden="true">
@@ -459,9 +460,8 @@ export function TalkPage() {
               <span className="h-1.5 w-1.5 animate-bounce rounded-full bg-green-700 [animation-delay:200ms]" />
             </span>
           </div>
-        )}
+          )}
 
-        <section className="flex min-h-[min(58vh,520px)] flex-1 flex-col overflow-hidden rounded-2xl border border-stone-200 bg-white shadow-sm">
           <div
             ref={messagesContainerRef}
             role="log"
@@ -469,7 +469,7 @@ export function TalkPage() {
             aria-live="polite"
             aria-relevant="additions text"
             tabIndex={0}
-            className="min-h-0 flex-1 space-y-3 overflow-y-auto overscroll-contain bg-stone-50 p-3 sm:p-4"
+            className="min-h-0 flex-1 space-y-4 overflow-y-auto overscroll-contain bg-stone-50 p-4 sm:p-5"
           >
             {messages.map((msg, i) => (
               <div key={i} className={`flex ${msg.role === 'user' ? 'justify-end' : 'justify-start'}`}>
