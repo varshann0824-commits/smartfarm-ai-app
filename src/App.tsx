@@ -62,7 +62,7 @@ function AppRoutes() {
           Details was a plain static `min-h-screen` div) was fully covered by
           the backdrop — the URL changed but the screen looked blank white.
           This wrapper gives every route its own stacking layer above it. */}
-      <div className={`relative z-10 transition-[padding] duration-200 ${showDesktopNavigation ? 'md:pl-[68px]' : ''}`}>
+      <div className={`relative z-10 transition-[padding] duration-200 ${showDesktopNavigation ? 'md:pl-[248px]' : ''}`}>
         {showDesktopNavigation && <AccountTopBar />}
         <Routes>
           <Route path="/" element={<RouteErrorBoundary><WelcomePage /></RouteErrorBoundary>} />
