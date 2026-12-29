@@ -437,8 +437,8 @@ export function TalkPage() {
 
   return (
     <PageWrapper showHeader={false} showBackButton={false}>
-      <main className="mx-auto flex min-h-[calc(100dvh-7rem)] w-full max-w-6xl flex-col md:min-h-[calc(100dvh-5rem)]">
-        <section className="flex min-h-[min(72vh,720px)] flex-1 flex-col overflow-hidden rounded-[24px] border border-stone-200/90 bg-white shadow-[0_18px_50px_rgba(28,46,36,0.08)]">
+      <main className="mx-auto flex h-[calc(100dvh-7rem)] min-h-0 w-full max-w-6xl flex-col md:h-[calc(100dvh-6rem)]">
+        <section className="flex min-h-0 flex-1 flex-col overflow-hidden rounded-[24px] border border-stone-200/90 bg-white shadow-[0_18px_50px_rgba(28,46,36,0.08)]">
           <header className="flex flex-wrap items-start justify-between gap-3 border-b border-stone-200 px-4 py-4 sm:px-6 sm:py-5">
             <div className="min-w-0">
               <p className="text-xs font-semibold uppercase tracking-[0.14em] text-green-800">Your Farming Assistant</p>
