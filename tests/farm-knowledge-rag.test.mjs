@@ -32,7 +32,7 @@ test('retrieval requires status, provenance, and region metadata for provisional
   assert.match(helper, /source_reuse_status/);
   assert.match(helper, /source_regions/);
   assert.match(helper, /passage_regions/);
-  assert.match(helper, /NOT been agronomist-approved/);
+  assert.match(helper, /not been agronomist-approved/i);
   assert.match(helper, /fertilizer rates, pesticide doses, chemical prescriptions/);
   assert.match(helper, /resolveKnowledgeRegions/);
 });
