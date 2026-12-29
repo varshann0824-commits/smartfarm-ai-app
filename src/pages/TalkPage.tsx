@@ -1,4 +1,4 @@
-import { useState, useRef, useCallback, useEffect, Suspense, lazy } from 'react';
+import { useState, useRef, useCallback, useEffect } from 'react';
 import { PageWrapper } from '@/components/PageWrapper';
 import { DataBadge, SourceInfo } from '@/components/DataBadges';
 import { useApp } from '@/context/AppContext';
@@ -13,17 +13,10 @@ import { extractEntities, resolveChilliMarketFollowUp } from '@/services/entityE
 import { formatIntentLabel, formatEntities, getResponseTemplate } from '@/services/multilingualResponses';
 import { freshnessBadge } from '@/services/freshnessValidator';
 import type { AIResponse } from '@/types';
-import { Send, Volume2, Square, Keyboard, ExternalLink, Sparkles, Tag } from 'lucide-react';
+import { Send, Volume2, Square, ExternalLink, Sparkles, Tag, Mic } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
 import { VoiceOrb, type VoiceState } from '@/components/voice/VoiceOrb';
 import type { STTMode } from '@/services/sttService';
-
-// 3D AI core is lazily loaded — visualization only, zero impact on the
-// STT → LLM → TTS pipeline below. The Suspense fallback keeps the page
-// usable (never blank) while the chunk loads; a failure is caught by the
-// route error boundary in App.tsx.
-const VoiceCore3D = lazy(() => import('@/components/voice/VoiceCore3D'));
-
 
 interface ChatMessage {
   role: 'user' | 'assistant';
@@ -66,7 +59,6 @@ export function TalkPage() {
   const [input, setInput] = useState('');
   const [isProcessing, setIsProcessing] = useState(false);
   const [voiceError, setVoiceError] = useState<string | null>(null);
-  const [showTextInput, setShowTextInput] = useState(false);
   const [recognizedText, setRecognizedText] = useState<string | null>(null);
   const [recognizedLanguageCode, setRecognizedLanguageCode] = useState<'te-IN' | 'hi-IN' | 'en-IN' | null>(null);
   const [transcriptLanguageWarning, setTranscriptLanguageWarning] = useState<string | null>(null);
@@ -80,7 +72,7 @@ export function TalkPage() {
   const [ttsErrorIndex, setTtsErrorIndex] = useState<number | null>(null);
   const [ttsErrorMessage, setTtsErrorMessage] = useState<string | null>(null);
   const inputRef = useRef<HTMLInputElement>(null);
-  const messagesEndRef = useRef<HTMLDivElement>(null);
+  const messagesContainerRef = useRef<HTMLDivElement>(null);
   const lastQueryRef = useRef<string>('');
   const activeTtsIndexRef = useRef<number | null>(null);
   const pendingMarketIntentRef = useRef<ChilliMarketConversation | null>(null);
@@ -102,14 +94,11 @@ export function TalkPage() {
 
 
   useEffect(() => {
-    messagesEndRef.current?.scrollIntoView({ behavior: 'smooth' });
-  }, [messages, isProcessing]);
-
-  useEffect(() => {
-    if (showTextInput) {
-      setTimeout(() => inputRef.current?.focus(), 100);
+    const container = messagesContainerRef.current;
+    if (container) {
+      container.scrollTo({ top: container.scrollHeight, behavior: 'smooth' });
     }
-  }, [showTextInput]);
+  }, [messages, isProcessing]);
 
   useEffect(() => {
     return sttService.onStateChange((state) => {
@@ -120,10 +109,8 @@ export function TalkPage() {
         setRecognizedText(state.transcript);
         setRecognizedLanguageCode(state.detectedLanguageCode ?? null);
         setTranscriptLanguageWarning(state.languageWarning ?? null);
-        setShowTextInput(false);
       } else if (state.status === 'error' && state.error) {
         setVoiceError(state.error);
-        setShowTextInput(true);
       }
     });
   }, []);
@@ -243,13 +230,11 @@ export function TalkPage() {
       const languageCode = responseLanguageMode === 'auto' ? 'unknown' : normalizeSTTLanguage(language);
       const mode = languageCode === 'unknown' || languageCode === 'en-IN' ? 'transcribe' : sttMode;
       await sttService.start(languageCode, mode);
-      setShowTextInput(false);
       setRecognizedText(null);
       setRecognizedLanguageCode(null);
       setTranscriptLanguageWarning(null);
     } catch (error) {
       setVoiceError(error instanceof Error ? error.message : 'Could not start voice recording.');
-      setShowTextInput(true);
     }
   }, [language, responseLanguageMode, sttMode, sttStatus]);
 
@@ -451,284 +436,270 @@ export function TalkPage() {
   }, [input, isProcessing, location, language, responseLanguageMode, demoMode, autoSpeak, messages, handleSpeak]);
 
   return (
-    <PageWrapper title={`\u{1F3A4} ${t('talkToAI')}`}>
-      {/* Processing indicator with RADE steps */}
-      {isProcessing && (
-        <div className="card mb-3 bg-green-50 border-green-200">
-          <div className="flex items-center gap-2 mb-2">
-            <Sparkles className="w-4 h-4 text-green-700 animate-pulse" />
-            <span className="text-sm font-medium text-green-800">SmartFarm AI processing...</span>
+    <PageWrapper showBackButton={false} showHomeButton={false}>
+      <main className="mx-auto w-full max-w-4xl space-y-3 sm:space-y-4">
+        <header className="flex flex-wrap items-start justify-between gap-2">
+          <div className="min-w-0">
+            <p className="text-xs font-semibold uppercase tracking-[0.14em] text-green-800">Your farming assistant</p>
+            <h1 className="mt-1 text-xl font-bold tracking-tight text-stone-900 sm:text-2xl">Talk to SmartFarm AI</h1>
+            <p className="mt-1 max-w-2xl text-sm leading-5 text-stone-600">
+              Ask a question by voice or text. Include your crop and location when they matter.
+            </p>
           </div>
-          <div className="flex gap-1.5">
-            <span className="w-2 h-2 bg-green-600 rounded-full animate-bounce" />
-            <span className="w-2 h-2 bg-green-600 rounded-full animate-bounce" style={{ animationDelay: '0.1s' }} />
-            <span className="w-2 h-2 bg-green-600 rounded-full animate-bounce" style={{ animationDelay: '0.2s' }} />
+          {demoMode && <span className="rounded-full bg-amber-100 px-2.5 py-1 text-xs font-semibold text-amber-800">Demo mode</span>}
+        </header>
+
+        {isProcessing && (
+          <div className="flex items-center gap-3 rounded-xl border border-green-200 bg-green-50 px-3 py-2.5" role="status" aria-live="polite">
+            <Sparkles className="h-4 w-4 shrink-0 animate-pulse text-green-700" />
+            <span className="text-sm font-medium text-green-900">SmartFarm AI is preparing your answer…</span>
+            <span className="ml-auto flex gap-1" aria-hidden="true">
+              <span className="h-1.5 w-1.5 animate-bounce rounded-full bg-green-700" />
+              <span className="h-1.5 w-1.5 animate-bounce rounded-full bg-green-700 [animation-delay:100ms]" />
+              <span className="h-1.5 w-1.5 animate-bounce rounded-full bg-green-700 [animation-delay:200ms]" />
+            </span>
           </div>
-        </div>
-      )}
+        )}
 
-      {/* Messages */}
-      <div className="space-y-3 mb-4 max-h-[50vh] overflow-y-auto rounded-2xl border border-emerald-950/25 bg-emerald-950/80 p-3 shadow-hero backdrop-blur-sm">
-        {messages.map((msg, i) => (
-          <div key={i} className={`flex ${msg.role === 'user' ? 'justify-end' : 'justify-start'}`}>
-            <div className={`max-w-[88%] rounded-2xl p-3 ${msg.role === 'user' ? 'bg-green-700 text-white shadow-card' : 'bg-white/95 text-stone-900 border border-white/50 shadow-card'}`}>
-              {/* Detected language indicator for user messages */}
-              {msg.role === 'user' && msg.detectedLanguage && (
-                <div className="text-xs mb-1 opacity-80">
-                  {LANG_LABELS[msg.detectedLanguage] || msg.detectedLanguage}
-                </div>
-              )}
-              <p className="text-sm whitespace-pre-wrap">{msg.text}</p>
-
-              {/* Response metadata and relevant actions */}
-              {msg.response && (
-                <div className="mt-2 space-y-2">
-                  {/* Intent + freshness badges */}
-                  <div className="flex flex-wrap gap-1.5">
-                    {msg.intent && (
-                      <span className="inline-flex items-center gap-1 text-xs px-2 py-0.5 rounded-full bg-green-100 text-green-800 font-medium">
-                        <Sparkles className="w-3 h-3" />
-                        {formatIntentLabel(msg.detectedLanguage || language, msg.intent as never)}
-                      </span>
-                    )}
-                    <DataBadge status={msg.response.dataStatus} />
-                    {msg.response.confidence && (
-                      <span className="text-xs px-2 py-0.5 rounded-full bg-blue-100 text-blue-800 font-medium">
-                        Confidence: {msg.response.confidence}
-                      </span>
-                    )}
-                    {msg.freshnessLevel && msg.freshnessLevel !== 'UNAVAILABLE' && (
-                      <span className={`text-xs px-2 py-0.5 rounded-full font-medium ${freshnessBadge(msg.freshnessLevel as never).color}`}>
-                        {freshnessBadge(msg.freshnessLevel as never).text}
-                      </span>
-                    )}
-                  </div>
-
-                  {/* Entity chips */}
-                  {msg.entityChips && msg.entityChips.length > 0 && (
-                    <div className="flex flex-wrap gap-1">
-                      {msg.entityChips.map((chip, ci) => (
-                        <span key={ci} className="inline-flex items-center gap-0.5 text-xs px-1.5 py-0.5 rounded bg-stone-100 text-stone-700">
-                          <Tag className="w-2.5 h-2.5" />{chip}
-                        </span>
-                      ))}
+        <section className="overflow-hidden rounded-2xl border border-stone-200 bg-white shadow-sm">
+          <div
+            ref={messagesContainerRef}
+            role="log"
+            aria-label="Conversation"
+            aria-live="polite"
+            aria-relevant="additions text"
+            tabIndex={0}
+            className="min-h-[180px] max-h-[38vh] space-y-3 overflow-y-auto overscroll-contain bg-stone-50 p-3 sm:min-h-[220px] sm:max-h-[42vh] sm:p-4"
+          >
+            {messages.map((msg, i) => (
+              <div key={i} className={`flex ${msg.role === 'user' ? 'justify-end' : 'justify-start'}`}>
+                <div className={`min-w-0 max-w-[92%] rounded-2xl border p-3 shadow-sm sm:max-w-[86%] sm:p-4 ${msg.role === 'user' ? 'border-green-700 bg-green-700 text-white' : 'border-stone-200 bg-white text-stone-800'}`}>
+                  {msg.role === 'user' && msg.detectedLanguage && (
+                    <div className="mb-1 text-xs opacity-75">
+                      {LANG_LABELS[msg.detectedLanguage] || msg.detectedLanguage}
                     </div>
                   )}
+                  <p className="whitespace-pre-wrap break-words text-sm leading-6">{msg.text}</p>
 
-                  {msg.response.sources.length > 0 && (
-                    <div>
-                      {msg.response.sources.map((s, si) => (
-                        <SourceInfo key={si} source={s} />
-                      ))}
-                    </div>
-                  )}
-                  {msg.response.actions.length > 0 && (
-                    <div className="flex flex-wrap gap-2 mt-2">
-                      {msg.response.actions.map((a, ai) => (
-                        a.link?.startsWith('/') ? (
-                          <button key={ai} onClick={() => navigate(a.link!)} className="btn btn-secondary text-sm px-3 py-2">
-                            {a.label}
+                  {msg.response && (
+                    <div className="mt-3 space-y-2">
+                      <div className="flex flex-wrap gap-1.5">
+                        {msg.intent && (
+                          <span className="inline-flex items-center gap-1 rounded-full bg-green-100 px-2 py-0.5 text-xs font-medium text-green-800">
+                            <Sparkles className="h-3 w-3" />
+                            {formatIntentLabel(msg.detectedLanguage || language, msg.intent as never)}
+                          </span>
+                        )}
+                        <DataBadge status={msg.response.dataStatus} />
+                        {msg.response.confidence && (
+                          <span className="rounded-full bg-blue-100 px-2 py-0.5 text-xs font-medium text-blue-800">
+                            Confidence: {msg.response.confidence}
+                          </span>
+                        )}
+                        {msg.freshnessLevel && msg.freshnessLevel !== 'UNAVAILABLE' && (
+                          <span className={`rounded-full px-2 py-0.5 text-xs font-medium ${freshnessBadge(msg.freshnessLevel as never).color}`}>
+                            {freshnessBadge(msg.freshnessLevel as never).text}
+                          </span>
+                        )}
+                      </div>
+
+                      {msg.entityChips && msg.entityChips.length > 0 && (
+                        <div className="flex flex-wrap gap-1">
+                          {msg.entityChips.map((chip, ci) => (
+                            <span key={ci} className="inline-flex items-center gap-1 rounded-md bg-stone-100 px-2 py-1 text-xs text-stone-700">
+                              <Tag className="h-3 w-3" />{chip}
+                            </span>
+                          ))}
+                        </div>
+                      )}
+
+                      {msg.response.sources.length > 0 && (
+                        <div className="space-y-1">
+                          {msg.response.sources.map((source, si) => (
+                            <SourceInfo key={si} source={source} />
+                          ))}
+                        </div>
+                      )}
+
+                      {msg.response.actions.length > 0 && (
+                        <div className="flex flex-wrap gap-2">
+                          {msg.response.actions.map((action, ai) => (
+                            action.link?.startsWith('/') ? (
+                              <button key={ai} onClick={() => navigate(action.link!)} className="btn btn-secondary min-h-10 px-3 py-2 text-sm">
+                                {action.label}
+                              </button>
+                            ) : action.link ? (
+                              <a key={ai} href={action.link} target="_blank" rel="noopener noreferrer" className="btn btn-secondary min-h-10 px-3 py-2 text-sm">
+                                <ExternalLink className="h-4 w-4" /> {action.label}
+                              </a>
+                            ) : action.action === 'retry' ? (
+                              <button key={ai} onClick={() => { setMessages(prev => prev.slice(0, -1)); handleSubmit(lastQueryRef.current); }} className="btn btn-primary min-h-10 px-3 py-2 text-sm">
+                                {action.label}
+                              </button>
+                            ) : null
+                          ))}
+                        </div>
+                      )}
+
+                      {msg.role === 'assistant' && (
+                        <div className="flex flex-wrap items-center gap-2 pt-1">
+                          <button
+                            onClick={() => handleSpeak(msg.text, i, msg.detectedLanguage)}
+                            className="inline-flex min-h-9 items-center gap-1.5 rounded-lg px-2 text-sm font-medium text-green-800 transition-colors hover:bg-green-50"
+                            aria-label={ttsPlayingIndex === i ? t('stop') : t('listen')}
+                            disabled={ttsActiveIndex !== null && ttsActiveIndex !== i}
+                          >
+                            {ttsPlayingIndex === i ? <Square className="h-4 w-4" /> : <Volume2 className="h-4 w-4" />}
+                            {ttsPlayingIndex === i ? t('stop') : t('listen')}
                           </button>
-                        ) : a.link ? (
-                          <a key={ai} href={a.link} target="_blank" rel="noopener noreferrer" className="btn btn-secondary text-sm px-3 py-2">
-                            <ExternalLink className="w-4 h-4" /> {a.label}
-                          </a>
-                        ) : a.action === 'retry' ? (
-                          <button key={ai} onClick={() => { setMessages(prev => prev.slice(0, -1)); handleSubmit(lastQueryRef.current); }} className="btn btn-primary text-sm px-3 py-2">
-                            {a.label}
-                          </button>
-                        ) : null
-                      ))}
+                          {ttsActiveIndex === i && ttsPlayingIndex !== i && <span className="text-xs text-green-700">Preparing voice…</span>}
+                          {ttsPlayingIndex === i && <span className="text-xs text-green-700">Speaking…</span>}
+                          {ttsErrorIndex === i && <span className="text-xs text-red-600">{ttsErrorMessage}</span>}
+                        </div>
+                      )}
                     </div>
-                  )}
-                  {msg.role === 'assistant' && (
-                    <>
-                      <button
-                        onClick={() => handleSpeak(msg.text, i, msg.detectedLanguage)}
-                        className="inline-flex items-center gap-1.5 text-sm font-medium text-green-700 hover:text-green-800 mt-1"
-                        aria-label={t('listen')}
-                        disabled={ttsActiveIndex !== null && ttsActiveIndex !== i}
-                      >
-                        {ttsPlayingIndex === i ? <Square className="w-4 h-4" /> : <Volume2 className="w-4 h-4" />}
-                        {ttsPlayingIndex === i ? t('stop') : t('listen')}
-                      </button>
-                      {ttsActiveIndex === i && ttsPlayingIndex !== i && (
-                        <span className="text-xs text-green-600 animate-pulse mt-0.5">
-                          {language === 'te' ? 'వినబడుతోంది...' : language === 'hi' ? 'बोल रहा है...' : 'Speaking...'}
-                        </span>
-                      )}
-                      {ttsPlayingIndex === i && (
-                        <span className="text-xs text-green-600 mt-0.5">
-                          {language === 'te' ? 'వినబడుతోంది...' : language === 'hi' ? 'बोल रहा है...' : 'Speaking...'}
-                        </span>
-                      )}
-                      {ttsErrorIndex === i && (
-                        <span className="text-xs text-red-500 mt-0.5">{ttsErrorMessage}</span>
-                      )}
-                    </>
                   )}
                 </div>
+              </div>
+            ))}
+          </div>
+
+          {messages.length <= 1 && recognizedText === null && (
+            <div className="border-t border-stone-200 px-3 py-3 sm:px-4">
+              <p className="mb-2 text-xs font-semibold uppercase tracking-wide text-stone-500">
+                {language === 'te' ? 'ప్రయత్నించండి' : language === 'hi' ? 'ये पूछें' : 'Suggested questions'}
+              </p>
+              <div className="flex gap-2 overflow-x-auto pb-1">
+                {SUGGESTED_QUESTIONS.map((question, i) => (
+                  <button
+                    key={i}
+                    type="button"
+                    onClick={() => { setInput(question); handleSubmit(question); }}
+                    className="min-h-10 shrink-0 rounded-full border border-stone-200 bg-white px-3 py-2 text-left text-xs font-medium text-stone-700 transition-colors hover:border-green-300 hover:bg-green-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-green-600"
+                  >
+                    {question}
+                  </button>
+                ))}
+              </div>
+            </div>
+          )}
+
+          <div className="border-t border-stone-200 bg-white p-3 sm:p-4">
+            {recognizedText !== null && !isProcessing && (
+              <div className="mb-3 rounded-xl border border-green-200 bg-green-50 p-3">
+                <p className="mb-1 text-xs font-semibold text-stone-600">
+                  {LANG_LABELS[detectLanguage(recognizedText)] || 'Recognized speech'} — review before sending
+                </p>
+                <textarea
+                  value={recognizedText}
+                  onChange={(event) => {
+                    setRecognizedText(event.target.value);
+                    setInput(event.target.value);
+                  }}
+                  rows={2}
+                  className="w-full resize-y rounded-lg border border-green-300 bg-white p-2.5 text-base text-stone-800"
+                  aria-label="Review and edit recognized speech"
+                />
+                {transcriptLanguageWarning && <p className="mt-2 text-sm text-amber-800">{transcriptLanguageWarning}</p>}
+                <div className="mt-2 flex flex-wrap gap-2">
+                  <button onClick={() => handleSubmit(recognizedText, recognizedLanguageCode)} disabled={!recognizedText.trim() || isProcessing} className="btn btn-primary min-h-10 px-3 py-2 text-sm">
+                    {language === 'te' ? 'సరిచేసిన ప్రశ్న పంపండి' : language === 'hi' ? 'सुधारा हुआ प्रश्न भेजें' : 'Send corrected transcript'}
+                  </button>
+                  <button onClick={() => { setInput(recognizedText); setRecognizedText(null); inputRef.current?.focus(); }} className="btn btn-outline min-h-10 px-3 py-2 text-sm">
+                    Edit in message box
+                  </button>
+                  <button onClick={handleListen} className="btn btn-outline min-h-10 px-3 py-2 text-sm">
+                    Speak again
+                  </button>
+                </div>
+              </div>
+            )}
+
+            {voiceError && (
+              <div className="mb-3 flex flex-wrap items-center justify-between gap-2 rounded-xl border border-amber-200 bg-amber-50 px-3 py-2 text-sm text-amber-900" role="alert">
+                <span>{voiceError}</span>
+                <button onClick={() => setVoiceError(null)} className="font-semibold underline">Dismiss</button>
+              </div>
+            )}
+
+            <form
+              onSubmit={(event) => { event.preventDefault(); void handleSubmit(); }}
+              className="flex min-w-0 items-end gap-2"
+            >
+              <div className="shrink-0">
+                <VoiceOrb
+                  state={voiceState}
+                  size={62}
+                  onClick={handleListen}
+                  disabled={isProcessing || sttStatus === 'processing'}
+                  title={sttStatus === 'requesting' ? 'Tap to cancel microphone access' : sttStatus === 'recording' ? 'Tap to stop recording' : sttStatus === 'processing' ? 'Transcribing your question' : 'Ask by voice'}
+                />
+              </div>
+              <div className="flex min-w-0 flex-1 items-end gap-2">
+                <input
+                  ref={inputRef}
+                  type="text"
+                  value={input}
+                  onChange={(event) => setInput(event.target.value)}
+                  placeholder={language === 'te' ? 'మీ ప్రశ్నను టైప్ చేయండి...' : language === 'hi' ? 'अपना प्रश्न टाइप करें...' : 'Type your farming question…'}
+                  className="input-field min-w-0 flex-1"
+                  aria-label="Type your farming question"
+                  autoComplete="off"
+                />
+                <button type="submit" disabled={!input.trim() || isProcessing} className="btn btn-primary min-h-12 shrink-0 px-3 sm:px-4" aria-label={t('send')}>
+                  <Send className="h-5 w-5" />
+                  <span className="hidden sm:inline">{t('send')}</span>
+                </button>
+              </div>
+            </form>
+
+            {(sttStatus === 'requesting' || sttStatus === 'recording' || sttStatus === 'processing') && (
+              <p className="mt-2 text-center text-xs font-medium text-green-800" role="status" aria-live="polite">
+                {sttStatus === 'requesting'
+                  ? 'Waiting for microphone access… tap the microphone to cancel.'
+                  : sttStatus === 'recording'
+                    ? `Recording… ${recordingSecondsRemaining ?? 28}s left. Tap the microphone to stop.`
+                    : 'Transcribing your question…'}
+              </p>
+            )}
+
+            <div className="mt-3 flex flex-wrap items-center justify-between gap-3 border-t border-stone-100 pt-3">
+              <label className="flex min-w-0 items-center gap-2 text-xs font-medium text-stone-600">
+                <span className="shrink-0">Reply language</span>
+                <select
+                  value={responseLanguageMode}
+                  onChange={(event) => setResponseLanguageMode(event.target.value as 'selected' | 'auto')}
+                  className="min-h-9 max-w-[220px] rounded-lg border border-stone-200 bg-white px-2 text-xs text-stone-800"
+                  aria-label="Assistant response language"
+                >
+                  <option value="selected">App language ({LANG_LABELS[language] || language})</option>
+                  <option value="auto">Auto-detect question language</option>
+                </select>
+              </label>
+              <label className="inline-flex min-h-9 items-center gap-2 text-xs font-medium text-stone-600">
+                <input type="checkbox" checked={autoSpeak} onChange={(event) => setAutoSpeak(event.target.checked)} className="h-4 w-4 rounded accent-green-700" />
+                Auto voice response
+              </label>
+              {(language === 'te' || language === 'hi') && (
+                <label className="inline-flex min-h-9 items-center gap-2 text-xs text-stone-600">
+                  <input
+                    type="checkbox"
+                    checked={sttMode === 'codemix'}
+                    onChange={(event) => setSttMode(event.target.checked ? 'codemix' : 'transcribe')}
+                    disabled={sttStatus === 'requesting' || sttStatus === 'recording' || sttStatus === 'processing'}
+                    className="h-4 w-4 rounded accent-green-700"
+                  />
+                  {language === 'te' ? 'Telugu + English mixed speech' : 'Hindi + English mixed speech'}
+                </label>
               )}
             </div>
           </div>
-        ))}
-        <div ref={messagesEndRef} />
-      </div>
+        </section>
 
-      {/* Recognized text confirmation */}
-      {recognizedText !== null && !isProcessing && (
-        <div className="card mb-3 bg-green-50 border-green-200 animate-fade-in">
-          <p className="text-sm font-medium text-stone-600 mb-1">
-            {LANG_LABELS[detectLanguage(recognizedText)] || 'You'}:
-          </p>
-          <textarea
-            value={recognizedText}
-            onChange={(event) => {
-              setRecognizedText(event.target.value);
-              setInput(event.target.value);
-            }}
-            rows={3}
-            className="w-full rounded-lg border border-green-300 bg-white p-2 text-sm text-stone-800 mb-2"
-            aria-label="Review and edit recognized speech"
-          />
-          {transcriptLanguageWarning && (
-            <p className="text-sm text-amber-800 mb-2">{transcriptLanguageWarning}</p>
-          )}
-          <div className="flex flex-wrap gap-2">
-            <button onClick={() => handleSubmit(recognizedText, recognizedLanguageCode)} disabled={!recognizedText.trim() || isProcessing} className="btn btn-primary text-sm px-3 py-2 touch-target">
-              {language === 'te' ? 'సరిచేసిన ప్రశ్న పంపండి' : language === 'hi' ? 'सुधारा हुआ प्रश्न भेजें' : 'Send corrected transcript'}
-            </button>
-            <button onClick={() => { setInput(recognizedText); setShowTextInput(true); setRecognizedText(null); }} className="btn btn-outline text-sm px-3 py-2 touch-target">
-              {language === 'te' ? 'సవరించండి' : language === 'hi' ? 'संपादित करें' : 'Edit'}
-            </button>
-            <button onClick={handleListen} className="btn btn-outline text-sm px-3 py-2 touch-target">
-              {language === 'te' ? 'మళ్లీ మాట్లాడండి' : language === 'hi' ? 'फिर से बोलें' : 'Speak Again'}
-            </button>
-          </div>
-        </div>
-      )}
-
-      {/* Suggested Questions */}
-      {messages.length <= 1 && recognizedText === null && (
-        <div className="mb-4 rounded-2xl border border-white/25 bg-emerald-950/70 p-3 shadow-card backdrop-blur-sm">
-          <p className="text-sm font-medium text-white mb-2">
-            {language === 'te' ? 'ప్రయత్నించండి:' : language === 'hi' ? 'पूछें:' : 'Try asking:'}
-          </p>
-          <div className="flex flex-wrap gap-2">
-            {SUGGESTED_QUESTIONS.map((q, i) => (
-              <button key={i} onClick={() => { setInput(q); handleSubmit(q); }} className="btn btn-secondary text-sm px-3 py-2 shadow-card">
-                {q}
-              </button>
-            ))}
-          </div>
-        </div>
-      )}
-
-      {/* Voice Error */}
-      {voiceError && (
-        <div className="card mb-3 bg-amber-50 border-amber-200 text-sm text-amber-800">
-          {voiceError}
-          <button onClick={() => { setVoiceError(null); setShowTextInput(true); }} className="ml-2 underline font-medium">
-            {t('typeInstead')}
-          </button>
-        </div>
-      )}
-
-      {/* Text Input */}
-      {showTextInput && (
-        <div className="flex gap-2 mb-4">
-          <input
-            ref={inputRef}
-            type="text"
-            value={input}
-            onChange={(e) => setInput(e.target.value)}
-            onKeyDown={(e) => e.key === 'Enter' && handleSubmit()}
-            placeholder={language === 'te' ? 'మీ ప్రశ్నను టైప్ చేయండి...' : language === 'hi' ? 'अपना प्रश्न टाइप करें...' : 'Type your question...'}
-            className="flex-1 rounded-xl border border-emerald-950/30 bg-white/95 px-4 py-3 text-base text-stone-900 placeholder:text-stone-500 shadow-card focus:outline-none focus:border-green-600 focus:ring-2 focus:ring-green-500/40"
-            aria-label="Type your question"
-          />
-          <button onClick={() => handleSubmit()} disabled={!input.trim() || isProcessing} className="btn btn-primary touch-target px-4" aria-label={t('send')}>
-            <Send className="w-5 h-5" />
-          </button>
-        </div>
-      )}
-
-      {/* Auto-speak toggle */}
-      <div className="flex items-center justify-center mb-3">
-        <label className="inline-flex items-center gap-2 rounded-full border border-white/25 bg-emerald-950/70 px-3 py-2 text-sm font-medium text-white shadow-card backdrop-blur-sm">
-          <span>Reply language</span>
-          <select
-            value={responseLanguageMode}
-            onChange={(event) => setResponseLanguageMode(event.target.value as 'selected' | 'auto')}
-            className="rounded-md border border-white/30 bg-white px-2 py-1 text-stone-900"
-            aria-label="Assistant response language"
-          >
-            <option value="selected">App language ({LANG_LABELS[language] || language})</option>
-            <option value="auto">Auto-detect question language</option>
-          </select>
-        </label>
-      </div>
-      <div className="flex items-center justify-center mb-3">
-        <label className="inline-flex items-center gap-2 rounded-full border border-white/25 bg-emerald-950/70 px-3 py-2 text-sm font-medium text-white cursor-pointer shadow-card backdrop-blur-sm">
-          <input type="checkbox" checked={autoSpeak} onChange={(e) => setAutoSpeak(e.target.checked)} className="w-4 h-4 rounded accent-green-700" />
-          {language === 'te' ? 'స్వయంచాలక వాయిస్' : language === 'hi' ? 'स्वतः आवाज़' : 'Auto voice response'}
-        </label>
-      </div>
-
-      {/* Microphone Button — premium AI interaction: layered photographic
-          halo + orb + lightweight 3D core. Visualization only; the
-          STT → LLM → TTS pipeline below is untouched. */}
-      <div className="flex flex-col items-center gap-3">
-        <div className="relative w-full max-w-sm h-48 pointer-events-none select-none overflow-hidden rounded-3xl" aria-hidden="true">
-          <img
-            src={`${import.meta.env.BASE_URL}assets/cinematic/field.jpg`}
-            alt=""
-            draggable={false}
-            loading="lazy"
-            className="absolute inset-0 h-full w-full object-cover"
-          />
-          <div className="absolute inset-0 bg-gradient-to-b from-emerald-950/55 via-emerald-950/25 to-[#f8faf8]" />
-          <div className="absolute inset-0">
-            <Suspense fallback={<div className="w-full h-full flex items-center justify-center text-emerald-100/70 text-xs">Loading AI visual...</div>}>
-              <VoiceCore3D state={voiceState} height={192} />
-            </Suspense>
-          </div>
-        </div>
-        <div className="relative z-10 -mt-14">
-          <VoiceOrb
-            state={voiceState}
-            size={116}
-            onClick={handleListen}
-            disabled={isProcessing}
-            title={sttStatus === 'requesting' ? 'Tap to cancel microphone access' : sttStatus === 'recording' ? 'Tap to stop recording' : sttStatus === 'processing' ? 'Tap to cancel transcription' : t('tapToSpeak')}
-          />
-        </div>
-        {sttStatus === 'requesting' && (
-          <p className="text-sm font-medium text-green-700">Waiting for microphone access… tap the microphone to cancel.</p>
-        )}
-        {sttStatus === 'recording' && (
-          <p className="text-sm font-medium text-red-700">
-            Recording… {recordingSecondsRemaining ?? 28}s left. Tap the microphone to stop.
-          </p>
-        )}
-        {sttStatus === 'processing' && (
-          <p className="text-sm font-medium text-green-700">Transcribing… tap the microphone to cancel.</p>
-        )}
-        {(language === 'te' || language === 'hi') && (
-          <label className="inline-flex items-center gap-2 text-sm text-stone-700">
-            <input
-              type="checkbox"
-              checked={sttMode === 'codemix'}
-              onChange={(event) => setSttMode(event.target.checked ? 'codemix' : 'transcribe')}
-              disabled={sttStatus === 'requesting' || sttStatus === 'recording' || sttStatus === 'processing'}
-            />
-            {language === 'te' ? 'తెలుగు + English mixed speech' : 'हिन्दी + English मिश्रित भाषा'}
-          </label>
-        )}
-        <button onClick={() => setShowTextInput(s => !s)} className="btn btn-secondary text-sm px-4 py-2 shadow-card">
-          <Keyboard className="w-4 h-4" /> {t('typeInstead')}
-        </button>
-      </div>
+        <p className="px-1 text-xs leading-5 text-stone-500">
+          SmartFarm AI can make mistakes. Verify important crop, treatment and market decisions with trusted local experts and official sources.
+        </p>
+      </main>
     </PageWrapper>
   );
 }
