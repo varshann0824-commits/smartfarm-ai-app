@@ -1,7 +1,7 @@
 import type { ReactNode } from 'react';
 import { motion } from 'framer-motion';
 import { useNavigate, useLocation } from 'react-router-dom';
-import { ArrowLeft, Home } from 'lucide-react';
+import { ArrowLeft, Mic } from 'lucide-react';
 import { useApp } from '@/context/AppContext';
 import { Header } from './Header';
 
@@ -11,6 +11,7 @@ interface PageWrapperProps {
   showHeader?: boolean;
   showLocation?: boolean;
   showBackButton?: boolean;
+  showHomeButton?: boolean;
   fallback?: string;
 }
 
@@ -22,7 +23,8 @@ export function PageWrapper({
   showHeader = true,
   showLocation = true,
   showBackButton = true,
-  fallback = '/dashboard',
+  showHomeButton = false,
+  fallback = '/talk',
 }: PageWrapperProps) {
   const { t } = useApp();
   const navigate = useNavigate();
@@ -40,30 +42,30 @@ export function PageWrapper({
     <div className="min-h-screen relative pb-nav md:pb-0">
       {showHeader && <Header showLocation={showLocation} />}
       <div className="relative z-10 max-w-6xl mx-auto px-4 py-4">
-        <div className="flex items-center justify-between mb-4">
-          {showBackButton ? (
-            <div className="flex items-center gap-3">
+        {(showBackButton || showHomeButton) && (
+          <div className="mb-3 flex items-center justify-between">
+            {showBackButton ? (
               <button
                 onClick={handleBack}
-                className="inline-flex items-center gap-1.5 text-ink-600 hover:text-brand-700 font-medium text-sm touch-target transition-colors"
+                className="inline-flex min-h-10 items-center gap-1.5 rounded-lg pr-2 text-sm font-medium text-stone-600 transition-colors hover:text-green-800"
                 aria-label={t('back')}
               >
-                <ArrowLeft className="w-5 h-5" />
+                <ArrowLeft className="h-5 w-5" />
                 <span>{t('back')}</span>
               </button>
-            </div>
-          ) : (
-            <div />
-          )}
-          <button
-            onClick={() => navigate('/dashboard')}
-            className="inline-flex items-center gap-1.5 text-ink-600 hover:text-brand-700 font-medium text-sm touch-target transition-colors"
-            aria-label={t('home')}
-          >
-            <Home className="w-5 h-5" />
-            <span className="hidden sm:inline">{t('home')}</span>
-          </button>
-        </div>
+            ) : <span />}
+            {showHomeButton && (
+              <button
+                onClick={() => navigate('/talk')}
+                className="inline-flex min-h-10 items-center gap-1.5 rounded-lg px-2 text-sm font-medium text-green-800 transition-colors hover:bg-green-50"
+                aria-label="Talk to SmartFarm AI"
+              >
+                <Mic className="h-4 w-4" />
+                <span>Talk to AI</span>
+              </button>
+            )}
+          </div>
+        )}
         {title && <h2 className="section-title text-xl mb-4">{title}</h2>}
         {/* Page transition — subtle fade + rise on every route change */}
         <motion.div
