@@ -1,5 +1,4 @@
 import {
-  Activity,
   BarChart3,
   ChevronLeft,
   ChevronRight,
@@ -46,7 +45,6 @@ const moreRoutes = [
   '/crop-recommendation',
   '/sell-crop',
   '/crop-health',
-  '/crop-monitoring',
   '/safety',
 ];
 
@@ -82,7 +80,7 @@ function SidebarLink({
         }
         return `group flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-lime-300 ${
           selected
-            ? 'bg-white/15 text-lime-200'
+            ? 'border-l-2 border-lime-300 bg-white/[0.09] pl-[10px] text-white'
             : 'text-slate-200/80 hover:bg-white/10 hover:text-white'
         }`;
       }}
@@ -115,7 +113,6 @@ export function DesktopSidebar({ collapsed, onToggle }: DesktopSidebarProps) {
 
   const farmItems: NavItem[] = [
     { to: '/crop-health', icon: Leaf, label: t('cropHealth') },
-    { to: '/crop-monitoring', icon: Activity, label: 'Crop Monitoring' },
     { to: '/crop-recommendation', icon: Sprout, label: 'Crop Guidance' },
     { to: '/farm-tasks', icon: ClipboardList, label: 'Farm Tasks' },
     { to: '/sell-crop', icon: ShoppingBasket, label: t('sellCrop') },
@@ -143,7 +140,7 @@ export function DesktopSidebar({ collapsed, onToggle }: DesktopSidebarProps) {
   return (
     <aside
       className={`fixed inset-y-0 left-0 z-[60] hidden flex-col border-r border-white/10 bg-[#102b20] text-white shadow-2xl transition-[width] duration-200 md:flex ${
-        collapsed ? 'w-[76px]' : 'w-64'
+        collapsed ? 'w-[68px]' : 'w-[232px]'
       }`}
       aria-label="Main navigation"
     >
