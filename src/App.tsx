@@ -12,7 +12,6 @@ import { RouteErrorBoundary } from '@/components/RouteErrorBoundary';
 import { WelcomePage } from '@/pages/WelcomePage';
 import { OnboardingPage } from '@/pages/OnboardingPage';
 import { FarmerDetailsPage } from '@/pages/FarmerDetailsPage';
-import { DashboardPage } from '@/pages/DashboardPage';
 import { TalkPage } from '@/pages/TalkPage';
 import { MarketPage } from '@/pages/MarketPage';
 import { CropHealthPage } from '@/pages/CropHealthPage';
@@ -75,7 +74,7 @@ function AppRoutes() {
           {import.meta.env.DEV && <Route path="/dev/device-setup" element={<RouteErrorBoundary><DevelopmentDeviceSetupPage /></RouteErrorBoundary>} />}
           <Route path="/onboarding" element={<RouteErrorBoundary><OnboardingPage /></RouteErrorBoundary>} />
           <Route path="/farmer-details" element={<RouteErrorBoundary><FarmerDetailsPage /></RouteErrorBoundary>} />
-          <Route path="/dashboard" element={canAccessDashboard ? <RouteErrorBoundary><DashboardPage /></RouteErrorBoundary> : <Navigate to="/onboarding" replace />} />
+          <Route path="/dashboard" element={canAccessDashboard ? <Navigate to="/talk" replace /> : <Navigate to="/onboarding" replace />} />
           <Route path="/talk" element={<RouteErrorBoundary><TalkPage /></RouteErrorBoundary>} />
           <Route path="/market" element={<RouteErrorBoundary><MarketPage /></RouteErrorBoundary>} />
           <Route path="/crop-monitoring" element={<RouteErrorBoundary><CropMonitoringPage /></RouteErrorBoundary>} />
