@@ -85,7 +85,8 @@ export function VoiceOrb({
 }
 
 function OrbRings({ accent, active, reduce }: { accent: string; active: boolean; reduce: boolean }) {
-  if (!active && reduce) return null;
+  // Keep the resting orb visually quiet; reserve expanding rings for live voice states.
+  if (!active) return null;
   return (
     <>
       <motion.span
