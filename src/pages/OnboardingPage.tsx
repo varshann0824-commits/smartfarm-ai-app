@@ -16,7 +16,7 @@ export function OnboardingPage() {
 
   const finishOnboarding = () => {
     setHasOnboarded(true);
-    navigate('/dashboard');
+    navigate('/talk');
   };
 
   const handlePermissions = async () => {
@@ -33,7 +33,7 @@ export function OnboardingPage() {
   return (
     <div className="relative min-h-screen overflow-hidden bg-[#1c2b1f]">
       <div className="relative z-10 max-w-xl mx-auto px-6 py-8">
-        {/* Three-step progress: language, permissions, and the optional quick tour. */}
+        {/* Two-step setup: language and optional device permissions. */}
         <div className="flex items-center gap-2 mb-8" aria-label={`Step ${step} of 2`}>
           {[1, 2].map((s) => (
             <div
