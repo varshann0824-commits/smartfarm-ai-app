@@ -1,9 +1,8 @@
 import { useEffect } from 'react';
 import { motion, useReducedMotion } from 'framer-motion';
 import { useNavigate } from 'react-router-dom';
-import { Sprout, ArrowRight, LayoutDashboard } from 'lucide-react';
+import { Sprout, ArrowRight, Mic } from 'lucide-react';
 import { useApp } from '@/context/AppContext';
-import { BackdropScene } from '@/components/ui/PageBackdrop';
 
 export function WelcomePage() {
   const navigate = useNavigate();
@@ -12,18 +11,20 @@ export function WelcomePage() {
 
   useEffect(() => {
     if (hasOnboarded) {
-      navigate('/dashboard');
+      navigate('/talk');
     }
   }, [hasOnboarded, navigate]);
 
   return (
-    <div className="relative min-h-screen overflow-hidden bg-[#101a12]">
-      {/* Sharp cinematic Indian harvest photography — never blurred, only a
-          legibility gradient below so the Get Started actions stay readable */}
-      <BackdropScene variant="sunrise-field" veil={0} />
-
-      {/* Legibility overlay above the scene, below the content */}
-      <div className="absolute inset-0 bg-gradient-to-b from-black/45 via-black/15 to-black/55" aria-hidden="true" />
+    <div className="relative min-h-screen overflow-hidden bg-[#102b20]">
+      <div
+        aria-hidden="true"
+        className="pointer-events-none absolute inset-0"
+        style={{
+          background:
+            'radial-gradient(ellipse at 80% 0%, rgba(132,204,22,0.14), transparent 38%), linear-gradient(145deg, #102b20 0%, #164e35 60%, #0f3d39 100%)',
+        }}
+      />
 
       <div className="relative z-10 min-h-screen flex flex-col items-center justify-center px-6">
         <motion.div
@@ -64,14 +65,14 @@ export function WelcomePage() {
               whileTap={{ scale: 0.97 }}
               className="touch-target w-full rounded-2xl border-2 border-white/45 bg-white/15 backdrop-blur-sm text-white font-semibold py-3.5 hover:bg-white/25 transition-colors"
             >
-              <LayoutDashboard className="w-5 h-5 mr-2 inline-block" /> Go to Dashboard
+              <Mic className="w-5 h-5 mr-2 inline-block" /> Continue to SmartFarm AI
             </motion.button>
           </div>
         </motion.div>
 
         {/* Subtle scroll / enticement */}
         <p className="text-[11px] text-white/45 mt-8 tracking-wide">
-          Weather · Mandi Prices · Crop Health · Schemes · AI Voice Assistant
+          Ask. Explore. Make informed farming decisions.
         </p>
       </div>
     </div>
