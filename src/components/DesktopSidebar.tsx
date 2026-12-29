@@ -44,7 +44,6 @@ const moreRoutes = [
   '/profile',
   '/crop-recommendation',
   '/sell-crop',
-  '/crop-health',
   '/safety',
 ];
 
