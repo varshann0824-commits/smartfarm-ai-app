@@ -55,15 +55,15 @@ export function DesktopSidebar() {
       onFocusCapture={() => setFocusWithin(true)}
       onBlurCapture={(event) => { if (!event.currentTarget.contains(event.relatedTarget as Node | null)) setFocusWithin(false); }}
     >
-      <nav className="flex min-h-0 flex-1 flex-col gap-1 overflow-y-auto px-2 py-2 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden" aria-label="Application sections">
+      <nav className="flex min-h-0 flex-1 flex-col gap-0.5 overflow-y-auto px-2 py-2 [scrollbar-width:thin]" aria-label="Application sections">
         {sections.map((section) => (
-          <div key={section.title} className="space-y-0.5">
-            {expanded && <p className="px-2 pb-0.5 pt-1.5 text-[10px] font-semibold uppercase tracking-wider text-stone-500">{section.title}</p>}
+          <div key={section.title} className="flex min-h-0 flex-1 flex-col justify-evenly">
+            {expanded && <p className="px-2 pb-0 pt-1 text-[10px] font-semibold uppercase tracking-wider text-stone-500">{section.title}</p>}
             {section.items.map((item) => (
               <NavLink key={item.to} to={item.to} title={!expanded ? item.label : undefined} aria-label={item.label}
-                className={({ isActive }) => `flex min-h-8 items-center rounded-lg text-sm transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-green-700 ${expanded ? 'gap-2.5 px-2' : 'justify-center'} ${isActive ? 'bg-green-100 font-semibold text-green-900' : 'text-stone-600 hover:bg-stone-100 hover:text-green-900'}`}
+                className={({ isActive }) => `flex min-h-[26px] flex-1 items-center rounded-lg text-sm transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-green-700 ${expanded ? 'gap-2.5 px-2' : 'justify-center'} ${isActive ? 'bg-green-100 font-semibold text-green-900' : 'text-stone-600 hover:bg-stone-100 hover:text-green-900'}`}
               >
-                <item.icon className="h-[18px] w-[18px] shrink-0" aria-hidden="true" />
+                <item.icon className="h-[17px] w-[17px] shrink-0" aria-hidden="true" />
                 {expanded && <span className="truncate">{item.label}</span>}
               </NavLink>
             ))}
