@@ -57,5 +57,5 @@ test('chat integrates retrieval on the server', () => {
   assert.match(handler, /retrieveFarmKnowledge\(message, apiKey, retrievalUrl, gatewayToken\)/);
   assert.match(handler, /referenceContext/);
   assert.match(handler, /provisional and has not been agronomist-approved/);
-  assert.match(handler, /source-region limits/);
+  assert.match(handler, /geographic scope/);
 });
